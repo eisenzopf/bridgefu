@@ -136,7 +136,7 @@ jobs:
           expected_source = Path("config/rvoip-source.txt").read_text().strip()
           if expected_source != "registry+https://github.com/rust-lang/crates.io-index":
               raise SystemExit("release dependencies must come from crates.io")
-          for root in (Path("."), Path("examples/vapi-amazon-connect/tests/sip-client")):
+          for root, version in ((Path("."), "0.5.2"), (Path("examples/vapi-amazon-connect/tests/sip-client"), "0.5.1")):
               lock = tomllib.loads((root / "Cargo.lock").read_text())
               root_package = tomllib.loads((root / "Cargo.toml").read_text())["package"]
               non_registry = [
@@ -155,18 +155,18 @@ jobs:
                   raise SystemExit(f"{root}: dependencies lack crates.io checksums: {non_registry}")
               rvoip = [package for package in lock["package"]
                        if package["name"] == "rvoip" or package["name"].startswith("rvoip-")]
-              if not rvoip or any(package["version"] != "0.5.1" for package in rvoip):
-                  raise SystemExit(f"{root}: expected only rvoip 0.5.1 components")
-              print(f"{root}: verified registry checksums and {len(rvoip)} rvoip 0.5.1 packages")
+              if not rvoip or any(package["version"] != version for package in rvoip):
+                  raise SystemExit(f"{root}: expected only rvoip {version} components")
+              print(f"{root}: verified registry checksums and {len(rvoip)} rvoip {version} packages")
           invalid = [
               (package["name"], package["version"], package["source"])
               for package in packages
-              if package["version"] != "0.5.1"
+              if package["version"] != "0.5.2"
               or package["source"] != expected_source
           ]
           if invalid:
-              raise SystemExit(f"rvoip graph is not the published 0.5.1 registry release: {invalid}")
-          print(f"verified {len(packages)} locked rvoip 0.5.1 packages from crates.io")
+              raise SystemExit(f"rvoip graph is not the published 0.5.2 registry release: {invalid}")
+          print(f"verified {len(packages)} locked rvoip 0.5.2 packages from crates.io")
           PY
       - name: Check the Vapi and Connect SIP test client
         working-directory: bridgefu
