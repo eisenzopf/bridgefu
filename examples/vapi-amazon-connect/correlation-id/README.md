@@ -2,6 +2,10 @@
 
 Use the [six-step setup](../SETUP.md) to try both recipes in a disposable environment. For your own infrastructure, follow the [service-by-service walkthrough](../EXISTING-ENVIRONMENT.md) and select this directory's `settings.example.json`.
 
+If your provider requires hangup on its incoming TLS connection, configure
+`sip_tls_proxy_endpoints` using the [trusted-proxy guide](../../../docs/sip-proxy-hangup.md).
+This requires the unreleased Bridgefu configuration change described there.
+
 The default four application values are the same as the [header example](../sip-headers/README.md). The transfer Lambda stores them in DynamoDB with an explicit expiry and puts only an opaque token in the configured SIP header. By default that is `X-Correlation-Id`, mapped by Bridgefu to the customer attribute `handoff_id`. Both names and the TTL are configurable.
 
 Bridgefu forwards the selected header into the contact's attributes. It does not generate this token or query DynamoDB. The entry flow invokes the lookup Lambda, which validates the Connect instance, retrieves the unexpired item, and returns the configured field names. The flow sets `$.Attributes.<configured-name>` before transferring to your target flow.

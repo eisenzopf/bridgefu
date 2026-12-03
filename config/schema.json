@@ -486,6 +486,23 @@
         "advertised_addr": { "type": "string", "minLength": 1 },
         "media_public_addr": { "type": "string", "minLength": 1 },
         "stun_server": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "tls_proxy_flow_policies": {
+          "type": "array",
+          "maxItems": 64,
+          "default": [],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["issuer", "tenant", "subject", "proxy_endpoint"],
+            "properties": {
+              "issuer": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "tenant": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "subject": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "proxy_endpoint": { "type": "string", "minLength": 1 },
+              "renewal_authority": { "type": ["string", "null"], "minLength": 1, "maxLength": 253 }
+            }
+          }
+        },
         "secure_listener": {
           "type": "object",
           "required": ["bind", "certificate_chain", "private_key"],

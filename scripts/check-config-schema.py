@@ -269,6 +269,27 @@ def main() -> None:
     telnyx["providers"]["telnyx"]["api_kei"] = "typo"
     assert_rejected(validator, telnyx, ("providers", "telnyx"))
 
+    proxy = copy.deepcopy(example)
+    policies = [
+        {
+            "issuer": "customer-auth",
+            "tenant": "customer-tenant",
+            "subject": "customer-proxy",
+            "proxy_endpoint": "192.0.2.12:5061",
+        }
+    ]
+    proxy["generic_bridge"]["sip"]["tls_proxy_flow_policies"] = policies
+    validator.validate(proxy)
+    policies[0]["unexpected"] = True
+    assert_rejected(
+        validator, proxy, ("generic_bridge", "sip", "tls_proxy_flow_policies", 0)
+    )
+    del policies[0]["unexpected"]
+    del policies[0]["subject"]
+    assert_rejected(
+        validator, proxy, ("generic_bridge", "sip", "tls_proxy_flow_policies", 0)
+    )
+
     print(
         "Bridgefu config schema, compatibility/deployment fixtures, paired "
         "reference-tenant routes, and strict negative fixtures are valid"

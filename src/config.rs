@@ -352,6 +352,10 @@ pub struct GenericSipNetworkCfg {
     /// A route may advertise `sips:` only when this listener is configured.
     #[serde(default)]
     pub secure_listener: Option<GenericSipSecureListenerCfg>,
+    /// Explicit per-principal reuse of an inbound record-routing proxy's TLS
+    /// connection for in-dialog requests such as BYE. Empty keeps normal routing.
+    #[serde(default)]
+    pub tls_proxy_flow_policies: Vec<rvoip_sip::api::unified::SipTlsProxyFlowPolicy>,
     /// Runtime-only Contact owned by a compiled secure-ingress recipe. This
     /// keeps the deployed public identity and explicit `;transport=tls`
     /// contract stable; expert generic SIP configurations keep rvoip 0.5.0's
@@ -688,6 +692,19 @@ impl GenericBridgeCfg {
 
 impl GenericSipNetworkCfg {
     fn validate(&self) -> Result<()> {
+        if self.tls_proxy_flow_policies.len() > 64 {
+            return Err(anyhow!(
+                "generic_bridge.sip.tls_proxy_flow_policies accepts at most 64 entries"
+            ));
+        }
+        if !self.tls_proxy_flow_policies.is_empty() && self.secure_listener.is_none() {
+            return Err(anyhow!(
+                "TLS proxy flow policies require a secure SIP listener"
+            ));
+        }
+        for policy in &self.tls_proxy_flow_policies {
+            policy.validate().map_err(anyhow::Error::msg)?;
+        }
         if let Some(digest) = &self.digest {
             digest.validate()?;
         }
@@ -792,7 +809,8 @@ impl GenericSipNetworkCfg {
     ) -> Result<(rvoip_sip::Config, rvoip_sip::SipNatConfig)> {
         self.validate()?;
         let mut config = rvoip_sip::Config::on(name, bind.ip(), bind.port())
-            .with_media_ports(self.rtp_port_start, self.rtp_port_end);
+            .with_media_ports(self.rtp_port_start, self.rtp_port_end)
+            .with_sip_tls_proxy_flow_policies(self.tls_proxy_flow_policies.clone());
         if let Some(address) = &self.advertised_addr {
             config = config.with_sip_advertised_addr(
                 address
@@ -1837,6 +1855,7 @@ impl Config {
             stack.tls_cert_path = None;
             stack.tls_key_path = None;
             stack.tls_server_client_auth = Default::default();
+            stack.sip_tls_proxy_flow_policies.clear();
             stack.tls_extra_ca_path = profile.tls_roots.first().map(Into::into);
             stack.tls_client_cert_path = None;
             stack.tls_client_key_path = None;
@@ -7658,6 +7677,7 @@ impl Default for GenericSipNetworkCfg {
             media_public_addr: None,
             stun_server: None,
             secure_listener: None,
+            tls_proxy_flow_policies: Vec::new(),
             recipe_contact_uri: None,
             srtp: default_generic_sip_srtp(),
             rtp_port_start: default_generic_rtp_port_start(),
@@ -9798,6 +9818,13 @@ generic_bridge:
     #[test]
     fn conflicting_named_sip_security_policies_build_isolated_children() {
         let mut config = parse(&vapi_projection_yaml());
+        config.generic_bridge.sip.tls_proxy_flow_policies =
+            vec![rvoip_sip::api::unified::SipTlsProxyFlowPolicy::new(
+                "test-issuer",
+                "test-tenant",
+                "inbound-proxy",
+                "192.0.2.9:5061".parse().unwrap(),
+            )];
         let mut support = config.sip_profiles.get("support-sbc").unwrap().clone();
         support.tls_roots = vec!["/run/tls/support-a-ca.pem".into()];
         support.client_certificate = Some(ProfileClientCertificateCfg {
@@ -9842,6 +9869,10 @@ generic_bridge:
             .sip_egress_profile_configs("isolated-profile-test", bind)
             .unwrap();
         assert_eq!(profiles.len(), 2);
+        assert_eq!(listener.sip_tls_proxy_flow_policies.len(), 1);
+        assert!(profiles
+            .iter()
+            .all(|profile| profile.stack.sip_tls_proxy_flow_policies.is_empty()));
         assert!(profiles
             .iter()
             .all(|profile| profile.stack.bind_addr.ip().is_loopback()));
@@ -10101,6 +10132,48 @@ sip_profiles:
         ))
         .validate()
         .is_err());
+    }
+
+    #[test]
+    fn trusted_tls_proxy_flow_policy_reaches_the_inbound_stack() {
+        let yaml = format!("{RECIPE_ONLY}\ngeneric_bridge:\n  sip:\n    tls_proxy_flow_policies:\n      - issuer: bridgefu:recipe-catalog\n        tenant: support\n        subject: bridgefu-recipe:support\n        proxy_endpoint: 198.51.100.20:5061\n");
+        let mut config = parse(&yaml);
+        config.apply_recipes().unwrap();
+        config.validate().unwrap();
+        let (stack, _) = config
+            .generic_sip_stack_config("proxy-flow", "127.0.0.1:5070".parse().unwrap())
+            .unwrap();
+        let policy = &stack.sip_tls_proxy_flow_policies[0];
+        assert_eq!(
+            policy.proxy_endpoint,
+            "198.51.100.20:5061".parse::<SocketAddr>().unwrap()
+        );
+        let principal = sip_ingress_profile_principal(
+            "recipe-support-sip-ingress",
+            &config.sip_ingress_profiles["recipe-support-sip-ingress"],
+        );
+        assert_eq!(Some(&policy.issuer), principal.issuer.as_ref());
+        assert_eq!(Some(&policy.tenant), principal.tenant.as_ref());
+        assert_eq!(policy.subject, principal.subject);
+        assert_eq!(policy.renewal_authority, None);
+        let mut empty = parse(RECIPE_ONLY);
+        empty.apply_recipes().unwrap();
+        assert!(empty
+            .generic_sip_stack_config("normal-routing", "127.0.0.1:5070".parse().unwrap())
+            .unwrap()
+            .0
+            .sip_tls_proxy_flow_policies
+            .is_empty());
+        for invalid in ["0.0.0.0:5061", "198.51.100.20:0", "224.0.0.1:5061"] {
+            let mut invalid_config = parse(&yaml.replace("198.51.100.20:5061", invalid));
+            assert!(invalid_config
+                .apply_recipes()
+                .and_then(|_| invalid_config.validate())
+                .is_err());
+        }
+        let mut no_listener = config.generic_bridge.sip;
+        no_listener.secure_listener = None;
+        assert!(no_listener.validate().is_err());
     }
 
     #[tokio::test]

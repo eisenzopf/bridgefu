@@ -2,6 +2,10 @@
 
 Use the [six-step setup](../SETUP.md) to try both recipes in a disposable environment. For your own infrastructure, follow the [service-by-service walkthrough](../EXISTING-ENVIRONMENT.md) and select this directory's `settings.example.json`.
 
+If your provider requires hangup on its incoming TLS connection, configure
+`sip_tls_proxy_endpoints` using the [trusted-proxy guide](../../../docs/sip-proxy-hangup.md).
+This requires the unreleased Bridgefu configuration change described there.
+
 The example defaults are:
 
 | Value source | SIP header | Connect contact attribute |
