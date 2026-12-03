@@ -101,8 +101,14 @@ restore the test environment.
   nonzero count to zero, and call/capacity records are released while Bridgefu
   is still running. Stopping the service cannot satisfy these assertions.
 - **SIP hangup:** a source hangup observes its outbound BYE. A Connect hangup
-  requires a Bridgefu outbound-BYE log and an inbound BYE at the source through
-  Vapi. Source-side SIP traces alone do not prove what Bridgefu sent.
+  requires the gateway's BYE client transaction to receive a successful SIP
+  response and an inbound BYE at the source through Vapi. An initial send attempt
+  alone does not prove delivery. The runner enables the YAML logging filter
+  that Bridgefu actually uses and retains the complete private gateway journal.
+
+For a provider that requires reuse of its incoming TLS connection, see
+[trusted proxy hangup configuration](../../../docs/sip-proxy-hangup.md).
+The IVR runner preserves those policies from your rendered recipe config.
 
 The report also identifies the runtime revision and binary hash and records
 relay selection and firewall counters. Read each assertion independently; an

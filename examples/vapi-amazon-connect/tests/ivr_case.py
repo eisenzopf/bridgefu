@@ -9,6 +9,7 @@ import time
 import yaml
 from live import command, download_command, install, save, session, upload, vapi
 from ivr_flow import build, evaluate, mismatching_digits, validate
+from hangup_evidence import bye_evidence
 from restricted_egress import (
     apply_config,
     firewall_script,
@@ -19,6 +20,29 @@ from restricted_egress import (
 
 def remote_python(state, code):
     return command(state, "python3 -c " + shlex.quote(code))
+
+
+def gateway_journal(state, started, case, remote):
+    """Keep complete private evidence; SSM truncates command stdout."""
+    key = "private-evidence/" + case.name + ".log"
+    remote_log = remote + ".gateway.log"
+    command(
+        state,
+        f"journalctl -u bridgefu --since @{started} --no-pager -o cat > {shlex.quote(remote_log)}",
+    )
+    remote_python(
+        state,
+        "import boto3; boto3.client('s3').upload_file("
+        + repr(remote_log)
+        + ","
+        + repr(state["artifact_bucket"])
+        + ","
+        + repr(key)
+        + ")",
+    )
+    path = case / "gateway-private.log"
+    session(state).client("s3").download_file(state["artifact_bucket"], key, str(path))
+    return path.read_text()
 
 
 def socket_count(state, network):
@@ -65,6 +89,11 @@ def run(a):
     rendered = Path(mode["rendered"]) / "bridgefu.example.yaml"
     original_config = rendered.read_text()
     configured = apply_config(yaml.safe_load(original_config), network, "auto")
+    # Bridgefu reads its YAML filter, not RUST_LOG. Keep noisy media disabled.
+    configured.setdefault("observability", {})["log_level"] = (
+        "info,rvoip_media_core=warn,rvoip_rtp_core=warn,rvoip_core=debug,"
+        "rvoip_sip=debug,rvoip_sip_dialog=debug,rvoip_sip_transport=debug"
+    )
     if a.dtmf_transport:
         configured.setdefault("aws", {}).setdefault("dtmf", {})[
             "transport"
@@ -112,10 +141,6 @@ def run(a):
             InstanceId=instance, ContactFlowId=flow, Content=json.dumps(build(settings))
         )
         install(state, mode, parent)
-        command(
-            state,
-            "mkdir -p /etc/systemd/system/bridgefu.service.d\nprintf '[Service]\\nEnvironment=RUST_LOG=info,rvoip_sip=info,rvoip_core=debug,rvoip_sip_dialog=debug,rvoip_sip_transport=debug,rvoip_webrtc=debug,webrtc=info\\n' > /etc/systemd/system/bridgefu.service.d/test-logging.conf\nsystemctl daemon-reload\nsystemctl restart bridgefu",
-        )
         command(state, firewall_script(network, "install"))
         version = command(state, "/usr/local/bin/bridgefu --version").strip()
         report["runtime_version"] = version
@@ -279,20 +304,15 @@ def run(a):
         save(case / "contact.json", json.loads(json.dumps(contact, default=str)))
         report["contact_disconnected"] = bool(contact.get("DisconnectTimestamp"))
         report["firewall"] = counters(state)
-        journal = command(
-            state,
-            f"journalctl -u bridgefu --since @{started} --no-pager -o cat | grep -Ei 'Sending BYE|Failed to send initial request|peer connection state changed|TURN UDP allocation established|Connect ICE selected candidate pair' | tail -30 || true",
-        )
-        (case / "journal-private.log").write_text(journal)
+        journal = gateway_journal(state, started, case, remote)
         report["relay_selected"] = (
             'local_candidate_type="relay"' in journal
             or '"local_candidate_type":"relay"' in journal
         )
-        report["gateway_logged_outbound_bye"] = "Sending BYE" in journal
-        report["gateway_bye_initial_send_failed"] = any(
-            "method=BYE" in line and "Failed to send initial request" in line
-            for line in journal.splitlines()
-        )
+        bye = bye_evidence(journal)
+        report["gateway_bye"] = bye
+        report["gateway_logged_outbound_bye"] = bye["initial_send_attempted"]
+        report["gateway_bye_initial_send_failed"] = bye["initial_send_failed"]
         report["gateway_logged_closed_peer"] = (
             "peer connection state changed: closed" in journal.lower()
         )
@@ -308,6 +328,7 @@ def run(a):
             and (
                 peer.get("source_received_bye_from_vapi")
                 and report["gateway_logged_outbound_bye"]
+                and bye["success_response_received"]
                 if a.hangup == "connect"
                 else peer.get("source_sent_bye_to_vapi")
             )
@@ -325,11 +346,7 @@ def run(a):
         # Restore only the exact flow owned by this disposable sandbox.
         failures = []
         try:
-            private_log = command(
-                state,
-                f"journalctl -u bridgefu --since @{started} --no-pager -o cat | tail -200",
-            )
-            (case / "gateway-private.log").write_text(private_log)
+            gateway_journal(state, started, case, remote)
             if command_id:
                 (case / "source-private.log").write_text(
                     command(state, "tail -100 " + remote + ".log 2>/dev/null || true")
