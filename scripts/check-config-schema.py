@@ -172,6 +172,22 @@ def main() -> None:
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema)
     validator.validate(example)
+    for transport in ("participant", "rfc4733"):
+        dtmf = copy.deepcopy(example)
+        dtmf["aws"]["dtmf"] = {
+            "transport": transport,
+            "participant_endpoint": "https://participant.example.com:8443",
+            "request_timeout_secs": 7,
+            "send_timeout_secs": 40,
+            "inter_digit_ms": 350,
+        }
+        validator.validate(dtmf)
+    for key, value in (("transport", "unknown"), ("request_timeout_secs", 0),
+                       ("send_timeout_secs", 121), ("inter_digit_ms", -1),
+                       ("participant_endpoint", "http://participant.example.com")):
+        invalid = copy.deepcopy(example)
+        invalid["aws"]["dtmf"][key] = value
+        assert_rejected(validator, invalid, ("aws", "dtmf", key))
     if not COMPATIBILITY_FIXTURES:
         raise AssertionError("no versioned configuration compatibility fixtures found")
     for fixture_path in COMPATIBILITY_FIXTURES:

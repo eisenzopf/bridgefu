@@ -4057,6 +4057,9 @@ pub struct MoqRelayTimeoutsCfg {
 #[derive(Debug, Default, Deserialize)]
 pub struct AwsCfg {
     pub region: String,
+    /// Keypad delivery for Connect WebRTC contacts, separate from audio/TURN.
+    #[serde(default)]
+    pub dtmf: bridgefu::amazon_dtmf::ConnectDtmfConfig,
     /// Per-contact Connect TURN provisioning and relay-only policy.
     #[serde(default)]
     pub turn: rvoip_amazon_connect::turn::ConnectTurnConfig,
@@ -5437,6 +5440,7 @@ impl Config {
     }
 
     pub fn validate(&self) -> Result<()> {
+        self.aws.dtmf.validate().map_err(anyhow::Error::msg)?;
         self.aws
             .turn
             .validate()
@@ -6339,7 +6343,8 @@ impl Config {
         let mut builder = AmazonConnectAdapter::builder(
             self.build_amazon_connect_config()?,
             Arc::clone(&starter),
-        );
+        )
+        .with_media_connector(self.amazon_media_connector()?);
         let profile_ids = self
             .api
             .routes
@@ -6367,6 +6372,17 @@ impl Config {
             .context("configuring Amazon Connect WebRTC UDP allocation")?;
         webrtc.max_concurrent_sessions = self.runtime.max_concurrent_calls;
         Ok(builder.build().with_webrtc_config(webrtc))
+    }
+
+    pub fn amazon_media_connector(
+        &self,
+    ) -> Result<Arc<dyn rvoip_amazon_connect::ConnectMediaConnector>> {
+        Ok(Arc::new(
+            bridgefu::amazon_dtmf::ParticipantMediaConnector::new(
+                self.aws.dtmf.clone(),
+                self.aws.region.clone(),
+            )?,
+        ))
     }
 
     fn build_amazon_connect_config(&self) -> Result<ConnectConfig> {
@@ -10052,6 +10068,39 @@ sip_profiles:
             "SipListenerAuthPolicy { enabled: true, tenant_configured: true, auth_service_configured: true, trusted_source_count: 1, mtls_principal_count: 1, source_rate_limit: None, observer_configured: false }"
         );
         assert!(!format!("{policy:?}").contains(&fingerprint));
+    }
+
+    #[tokio::test]
+    async fn connect_dtmf_is_configurable_in_legacy_and_worker_paths() {
+        let yaml = LEGACY.replace(
+            "  region: us-west-2",
+            "  region: us-west-2\n  dtmf:\n    transport: participant\n    participant_endpoint: https://participant.example.test\n    request_timeout_secs: 7\n    send_timeout_secs: 40\n    inter_digit_ms: 350",
+        );
+        let config = parse(&yaml);
+        config.validate().unwrap();
+        assert_eq!(config.aws.dtmf.request_timeout_secs, 7);
+        assert_eq!(config.aws.dtmf.send_timeout_secs, 40);
+        assert_eq!(config.aws.dtmf.inter_digit_ms, 350);
+        config.amazon_media_connector().unwrap();
+        config
+            .build_worker_amazon_connect_adapter_with_starter(Arc::new(UnusedConnectStarter))
+            .unwrap();
+        config
+            .build_server_config_with_starter(Arc::new(UnusedConnectStarter))
+            .await
+            .unwrap();
+        let legacy = parse(&yaml.replace("transport: participant", "transport: rfc4733"));
+        assert_eq!(
+            legacy.aws.dtmf.transport,
+            bridgefu::amazon_dtmf::DtmfTransport::Rfc4733
+        );
+        legacy.amazon_media_connector().unwrap();
+        assert!(parse(&yaml.replace(
+            "https://participant.example.test",
+            "http://participant.example.test"
+        ))
+        .validate()
+        .is_err());
     }
 
     #[tokio::test]
