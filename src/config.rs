@@ -356,6 +356,10 @@ pub struct GenericSipNetworkCfg {
     /// connection for in-dialog requests such as BYE. Empty keeps normal routing.
     #[serde(default)]
     pub tls_proxy_flow_policies: Vec<rvoip_sip::api::unified::SipTlsProxyFlowPolicy>,
+    /// Opt into direct-peer TLS Contact compatibility and reuse of its exact
+    /// accepted flow for SIPS dialogs without Record-Route. Default is false.
+    #[serde(default)]
+    pub allow_tls_contact_on_sips: bool,
     /// Runtime-only Contact owned by a compiled secure-ingress recipe. This
     /// keeps the deployed public identity and explicit `;transport=tls`
     /// contract stable; expert generic SIP configurations keep rvoip 0.5.0's
@@ -692,6 +696,11 @@ impl GenericBridgeCfg {
 
 impl GenericSipNetworkCfg {
     fn validate(&self) -> Result<()> {
+        if self.allow_tls_contact_on_sips && self.secure_listener.is_none() {
+            return Err(anyhow!(
+                "TLS Contact compatibility requires a secure SIP listener"
+            ));
+        }
         if self.tls_proxy_flow_policies.len() > 64 {
             return Err(anyhow!(
                 "generic_bridge.sip.tls_proxy_flow_policies accepts at most 64 entries"
@@ -811,6 +820,7 @@ impl GenericSipNetworkCfg {
         let mut config = rvoip_sip::Config::on(name, bind.ip(), bind.port())
             .with_media_ports(self.rtp_port_start, self.rtp_port_end)
             .with_sip_tls_proxy_flow_policies(self.tls_proxy_flow_policies.clone());
+        config.sip_allow_tls_contact_on_sips = self.allow_tls_contact_on_sips;
         if let Some(address) = &self.advertised_addr {
             config = config.with_sip_advertised_addr(
                 address
@@ -1856,6 +1866,7 @@ impl Config {
             stack.tls_key_path = None;
             stack.tls_server_client_auth = Default::default();
             stack.sip_tls_proxy_flow_policies.clear();
+            stack.sip_allow_tls_contact_on_sips = false;
             stack.tls_extra_ca_path = profile.tls_roots.first().map(Into::into);
             stack.tls_client_cert_path = None;
             stack.tls_client_key_path = None;
@@ -7678,6 +7689,7 @@ impl Default for GenericSipNetworkCfg {
             stun_server: None,
             secure_listener: None,
             tls_proxy_flow_policies: Vec::new(),
+            allow_tls_contact_on_sips: false,
             recipe_contact_uri: None,
             srtp: default_generic_sip_srtp(),
             rtp_port_start: default_generic_rtp_port_start(),
@@ -9818,6 +9830,7 @@ generic_bridge:
     #[test]
     fn conflicting_named_sip_security_policies_build_isolated_children() {
         let mut config = parse(&vapi_projection_yaml());
+        config.generic_bridge.sip.allow_tls_contact_on_sips = true;
         config.generic_bridge.sip.tls_proxy_flow_policies =
             vec![rvoip_sip::api::unified::SipTlsProxyFlowPolicy::new(
                 "test-issuer",
@@ -9870,6 +9883,10 @@ generic_bridge:
             .unwrap();
         assert_eq!(profiles.len(), 2);
         assert_eq!(listener.sip_tls_proxy_flow_policies.len(), 1);
+        assert!(listener.sip_allow_tls_contact_on_sips);
+        assert!(profiles
+            .iter()
+            .all(|profile| !profile.stack.sip_allow_tls_contact_on_sips));
         assert!(profiles
             .iter()
             .all(|profile| profile.stack.sip_tls_proxy_flow_policies.is_empty()));
@@ -10132,6 +10149,26 @@ sip_profiles:
         ))
         .validate()
         .is_err());
+    }
+
+    #[test]
+    fn direct_tls_contact_flow_is_an_explicit_listener_option() {
+        let mut config = parse(RECIPE_ONLY);
+        config.apply_recipes().unwrap();
+        let stack = config
+            .generic_sip_stack_config("direct-flow", "127.0.0.1:5070".parse().unwrap())
+            .unwrap()
+            .0;
+        assert!(!stack.sip_allow_tls_contact_on_sips);
+        config.generic_bridge.sip.allow_tls_contact_on_sips = true;
+        let stack = config
+            .generic_sip_stack_config("direct-flow", "127.0.0.1:5070".parse().unwrap())
+            .unwrap()
+            .0;
+        assert!(stack.sip_allow_tls_contact_on_sips);
+        assert!(stack.sip_tls_proxy_flow_policies.is_empty());
+        config.generic_bridge.sip.secure_listener = None;
+        assert!(config.generic_bridge.sip.validate().is_err());
     }
 
     #[test]

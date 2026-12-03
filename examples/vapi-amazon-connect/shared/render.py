@@ -58,6 +58,8 @@ def tls_proxy_endpoints(c):
 
 
 def validate(c):
+    if not isinstance(c.get("sip_allow_tls_contact_on_sips", False), bool):
+        raise ValueError("sip_allow_tls_contact_on_sips must be a boolean")
     tls_proxy_endpoints(c)
     if c["mode"] not in ("sip-headers", "correlation-id"):
         raise ValueError("Unknown mode")
@@ -578,6 +580,10 @@ def render(c, out):
         gateway["aws"]["turn"] = copy.deepcopy(c["connect_turn"])
     if "webrtc" in c:
         gateway["generic_bridge"] = {"webrtc": copy.deepcopy(c["webrtc"])}
+    if c.get("sip_allow_tls_contact_on_sips", False):
+        gateway.setdefault("generic_bridge", {}).setdefault("sip", {})[
+            "allow_tls_contact_on_sips"
+        ] = True
     endpoints = tls_proxy_endpoints(c)
     if endpoints:
         instance = next(iter(gateway["recipes"]))

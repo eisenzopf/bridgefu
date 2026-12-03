@@ -52,6 +52,30 @@ class Examples(unittest.TestCase):
     def settings(self, mode="sip-headers"):
         return json.loads((ROOT / mode / "settings.example.json").read_text())
 
+    def test_direct_tls_contact_option_is_explicit_and_preserves_relay_settings(self):
+        for mode in ("sip-headers", "correlation-id"):
+            c = self.settings(mode)
+            c["webrtc"] = {"ice_servers": []}
+            with tempfile.TemporaryDirectory() as d:
+                gateway = render.render(c, d)
+                self.assertFalse(
+                    gateway.get("generic_bridge", {})
+                    .get("sip", {})
+                    .get("allow_tls_contact_on_sips", False)
+                )
+                c["sip_allow_tls_contact_on_sips"] = True
+                gateway = render.render(c, d)
+            self.assertTrue(
+                gateway["generic_bridge"]["sip"]["allow_tls_contact_on_sips"]
+            )
+            self.assertEqual(gateway["generic_bridge"]["webrtc"]["ice_servers"], [])
+            self.assertNotIn(
+                "tls_proxy_flow_policies", gateway["generic_bridge"]["sip"]
+            )
+            c["sip_allow_tls_contact_on_sips"] = "true"
+            with self.assertRaises(ValueError):
+                render.validate(c)
+
     def test_tls_proxy_policy_preserves_customer_endpoints_and_relay_settings(self):
         for mode in ("sip-headers", "correlation-id"):
             c = self.settings(mode)

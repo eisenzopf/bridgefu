@@ -126,6 +126,15 @@ def run(a):
         "ice_servers_empty": True,
         "relay_only": True,
         "runtime_source_revision": state.get("runtime_source_revision"),
+        "runtime_rvoip_version": state.get("runtime_rvoip_version"),
+        "sip_allow_tls_contact_on_sips": configured.get("generic_bridge", {})
+        .get("sip", {})
+        .get("allow_tls_contact_on_sips", False),
+        "sip_tls_proxy_policy_count": len(
+            configured.get("generic_bridge", {})
+            .get("sip", {})
+            .get("tls_proxy_flow_policies", [])
+        ),
         "runtime_build_kind": state.get("runtime_build_kind", "released_tag"),
         "runtime_base_revision": state.get("runtime_base_revision"),
         "runtime_patch_archive_sha256": state.get("runtime_patch_archive_sha256"),

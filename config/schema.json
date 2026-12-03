@@ -486,6 +486,7 @@
         "advertised_addr": { "type": "string", "minLength": 1 },
         "media_public_addr": { "type": "string", "minLength": 1 },
         "stun_server": { "type": "string", "minLength": 1, "maxLength": 253 },
+        "allow_tls_contact_on_sips": { "type": "boolean", "default": false, "description": "Opt into direct TLS Contact compatibility and retained-flow BYE for SIPS dialogs without Record-Route." },
         "tls_proxy_flow_policies": {
           "type": "array",
           "maxItems": 64,

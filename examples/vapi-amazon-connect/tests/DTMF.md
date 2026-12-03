@@ -109,6 +109,14 @@ restore the test environment.
 For a provider that requires reuse of its incoming TLS connection, see
 [trusted proxy hangup configuration](../../../docs/sip-proxy-hangup.md).
 The IVR runner preserves those policies from your rendered recipe config.
+To isolate the setting from a dependency upgrade, keep the same runtime binary
+and run the Connect-hangup case with the policy enabled, then with an empty
+`generic_bridge.sip.tls_proxy_flow_policies` list in that private rendered
+configuration, then restore the original list and repeat. Save each report
+before the next call. Only use this disposable environment for the disabled
+control: it may leave the caller waiting until the test cleanup runs.
+The report records the binary hash, rvoip version when supplied by the test
+state, and policy count without exposing the configured identities or IPs.
 
 The report also identifies the runtime revision and binary hash and records
 relay selection and firewall counters. Read each assertion independently; an
