@@ -13,7 +13,7 @@ use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub const LATENCY_BUCKET_WIDTH_US: u64 = 100;
-pub const COORDINATED_RVOIP_VERSION: &str = "0.5.1";
+pub const COORDINATED_RVOIP_VERSION: &str = "0.5.2";
 const LATENCY_MAX_US: u64 = 1_000_000;
 pub const APPROVED_RVOIP_SOURCE: &str = include_str!("../../config/rvoip-source.txt");
 const REQUIRED_RVOIP_PACKAGES: &[&str] = &[
@@ -410,11 +410,11 @@ mod tests {
     #[test]
     fn lock_evidence_uses_checksummed_published_rvoip_crates() {
         let evidence = rvoip_lock_evidence(Path::new(env!("CARGO_MANIFEST_DIR")));
-        assert_eq!(evidence.release_version, "0.5.1");
+        assert_eq!(evidence.release_version, "0.5.2");
         assert!(evidence
             .packages
             .iter()
-            .all(|package| package.version == "0.5.1"
+            .all(|package| package.version == "0.5.2"
                 && package.source == APPROVED_RVOIP_SOURCE
                 && package
                     .checksum
