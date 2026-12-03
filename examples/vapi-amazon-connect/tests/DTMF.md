@@ -1,0 +1,101 @@
+# Test IVR digits and call hangup
+
+This test calls a Vapi assistant from a synthetic SIP caller, transfers through
+the [SIP-header recipe](../sip-headers/README.md), and enters a full digit sequence
+into an Amazon Connect IVR. No agent login or real phone number is needed.
+
+The IVR copies **Connect's `$.StoredCustomerInput`** into a contact attribute and
+compares it with the expected string. Hearing tones, counting packets, or
+successfully sending digits does not pass this test.
+
+## 1. Create the disposable environment
+
+Follow [the live setup](E2E.md#1-install-local-dependencies) and its provisioning
+command. Add `--source-ref v0.9.3` to test the released runtime exactly. This uses
+`git archive` of the tag for Bridgefu; the test tools come from your current
+checkout. Wait for **“Synthetic speech, SIP peer, and inbound selectors ready.”**
+
+Keep the state file. It identifies the resources that the runner may change and
+that cleanup must remove. Use only this disposable environment: the runner
+temporarily replaces its target flow and restores it after each case.
+
+## 2. Choose the digits and network settings
+
+Copy these files into your private `.local/live` directory:
+
+```sh
+cp examples/vapi-amazon-connect/tests/ivr-settings.example.json \
+  examples/vapi-amazon-connect/.local/live/ivr-settings.json
+cp examples/vapi-amazon-connect/tests/restricted-egress.example.json \
+  examples/vapi-amazon-connect/.local/live/network-settings.json
+```
+
+The sample sequence covers digits 0–9, leading zeros, and repeated digits, with
+`#` as the terminator. You can change the sequence, terminator, and all three
+test attribute names. Use synthetic values. The sequence supports 2–18 numeric
+digits, followed by `#` or `*`.
+
+Review the network settings for your region using the [TURN test guide](TURN.md).
+Every case uses `ice_servers: []`, relay-only Connect media, and a host firewall
+that rejects Connect UDP outside your allowed relay CIDRs and port. SIP and
+HTTPS/WSS control remain available; this is not a whole-host egress allowlist.
+
+## 3. Run each case separately
+
+From the repository root, with the Python environment active and your AWS and
+Vapi authentication available:
+
+```sh
+python3 examples/vapi-amazon-connect/tests/ivr_case.py \
+  --state examples/vapi-amazon-connect/.local/live/state.json \
+  --settings examples/vapi-amazon-connect/.local/live/ivr-settings.json \
+  --network-settings examples/vapi-amazon-connect/.local/live/network-settings.json \
+  --mode rfc4733 --hangup source
+```
+
+Repeat that command with each option pair:
+
+| Options | What it checks |
+| --- | --- |
+| `--mode rfc4733 --hangup source` | SIP telephone events; caller hangs up. |
+| `--mode rfc4733 --hangup connect` | SIP telephone events; Connect ends the contact. |
+| `--mode inband --hangup source` | Audible dual-frequency tones instead of telephone events. |
+| `--mode rfc4733 --hangup source --negative` | A deliberately wrong final digit must take the mismatch branch. |
+
+`--tone-ms` and `--gap-ms` configure audible tone duration and spacing. For
+RFC 4733, the SIP adapter sets the event duration; `--gap-ms` spaces sends.
+The sender waits until the isolated contact enters the IVR collection step.
+It sends the sequence once. There is no retry that could conceal lost digits.
+
+## 4. Read the three independent results
+
+The command prints a redacted JSON report and exits zero only when all required
+assertions pass. Failed cases retain evidence and still attempt hangup and
+restore the test environment.
+
+- **IVR recognition:** the stored input matches exactly, and the IVR takes the
+  match branch. The negative case must capture the deliberately changed sequence
+  exactly and take the mismatch branch; a timeout does not pass it.
+- **WebRTC cleanup:** the gateway logs the peer's closed state, Connect disconnects,
+  its gateway UDP sockets fall from a
+  nonzero count to zero, and call/capacity records are released while Bridgefu
+  is still running. Stopping the service cannot satisfy these assertions.
+- **SIP hangup:** a source hangup observes its outbound BYE. A Connect hangup
+  requires a Bridgefu outbound-BYE log and an inbound BYE at the source through
+  Vapi. Source-side SIP traces alone do not prove what Bridgefu sent.
+
+The report also identifies the runtime revision and binary hash and records
+relay selection and firewall counters. Read each assertion independently; an
+IVR failure does not automatically mean hangup failed.
+
+Private per-case directories hold captured attributes, call records, contact
+details, SIP credentials, and logs. Share only reviewed redacted reports, never
+the complete directory. Preserve each report before repeating a case, because
+its convenience filename is reused.
+
+## 5. Remove everything
+
+Run [the complete cleanup steps](E2E.md#5-remove-the-disposable-environment),
+including deletion of test-call recordings and transcripts and the resource
+audit. Per-case restoration only stops the test service and restores the flow
+and firewall; it does **not** delete the sandbox.
