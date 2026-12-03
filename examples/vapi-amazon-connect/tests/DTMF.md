@@ -8,12 +8,21 @@ The IVR copies **Connect's `$.StoredCustomerInput`** into a contact attribute an
 compares it with the expected string. Hearing tones, counting packets, or
 successfully sending digits does not pass this test.
 
+Read the [December 3 results](DTMF-RESULTS.md) before choosing a build: published
+0.9.3 fails the IVR check. The participant-API fix is currently unreleased, and
+Connect-originated SIP BYE remains a separate known failure.
+
 ## 1. Create the disposable environment
 
 Follow [the live setup](E2E.md#1-install-local-dependencies) and its provisioning
 command. Add `--source-ref v0.9.3` to test the released runtime exactly. This uses
 `git archive` of the tag for Bridgefu; the test tools come from your current
 checkout. Wait for **“Synthetic speech, SIP peer, and inbound selectors ready.”**
+
+To test the fixed implementation, use `--source-ref` with a committed revision
+containing [the participant-API change](../../../docs/connect-dtmf.md), instead
+of `v0.9.3`. Commit local runtime edits before provisioning so that `git archive`
+includes them. The gateway is built from that revision, not uncommitted files.
 
 Keep the state file. It identifies the resources that the runner may change and
 that cleanup must remove. Use only this disposable environment: the runner
@@ -61,6 +70,17 @@ Repeat that command with each option pair:
 | `--mode rfc4733 --hangup connect` | SIP telephone events; Connect ends the contact. |
 | `--mode inband --hangup source` | Audible dual-frequency tones instead of telephone events. |
 | `--mode rfc4733 --hangup source --negative` | A deliberately wrong final digit must take the mismatch branch. |
+
+On the fixed build, add `--dtmf-transport participant` to select the new path
+explicitly. The default on that build is also `participant`. Do not pass this
+option to published 0.9.3: its configuration does not have `aws.dtmf`.
+An explicit `--dtmf-transport rfc4733` on the fixed build selects the legacy
+Connect media path. `--mode` describes what the caller sends; `--dtmf-transport`
+describes how Bridgefu forwards received events to Connect.
+
+The inband case is a diagnostic, not a passing requirement for the event-based
+fix: audible tones are not automatically converted into keypad events. The
+December 3 qualification used RFC 4733 input, not the optional inband case.
 
 `--tone-ms` and `--gap-ms` configure audible tone duration and spacing. For
 RFC 4733, the SIP adapter sets the event duration; `--gap-ms` spaces sends.
