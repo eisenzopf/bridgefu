@@ -64,6 +64,7 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - {Effect: Allow, Action: 's3:GetObject', Resource: !Sub '${Artifacts.Arn}/*'}
+              - {Effect: Allow, Action: 's3:PutObject', Resource: !Sub '${Artifacts.Arn}/private-evidence/*'}
               - {Effect: Allow, Action: 'connect:StartWebRTCContact', Resource: !Sub '${ConnectInstanceArn}/contact-flow/*'}
               - {Effect: Allow, Action: 'connect:StopContact', Resource: !Sub '${ConnectInstanceArn}/contact/*'}
               - {Effect: Allow, Action: ['route53:ChangeResourceRecordSets'], Resource: !Sub 'arn:aws:route53:::hostedzone/${HostedZoneId}'}
