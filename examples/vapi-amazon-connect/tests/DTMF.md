@@ -9,23 +9,24 @@ compares it with the expected string. Hearing tones, counting packets, or
 successfully sending digits does not pass this test.
 
 Read the [December 3 results](DTMF-RESULTS.md) before choosing a build: published
-0.9.3 fails the IVR check. The participant-API fix is currently unreleased, and
+0.9.3 fails the IVR check. The participant-API fix ships in 0.9.4, and
 the [hangup follow-up](HANGUP-RESULTS.md) distinguishes successful gateway BYE
 from the failing caller-chain teardown.
 
 ## 1. Create the disposable environment
 
 Follow [the live setup](E2E.md#1-install-local-dependencies) and its provisioning
-command. Add `--source-ref v0.9.3` to test the released runtime exactly. This uses
+command. Add `--source-ref v0.9.4` to test the released runtime exactly. This uses
 `git archive` of the tag for Bridgefu; the test tools come from your current
 checkout. Wait for **“Synthetic speech, SIP peer, and inbound selectors ready.”**
 
-To test the fixed implementation, use `--source-ref` with a committed revision
-containing [the participant-API change](../../../docs/connect-dtmf.md), instead
-of `v0.9.3`. Commit local runtime edits before provisioning so that `git archive`
-includes them. The gateway is built from that revision, not uncommitted files.
+For a historical baseline, provision with `--source-ref v0.9.3` and pass
+`--expected-version 'bridgefu 0.9.3'` to `ivr_case.py`. Its default expects
+`bridgefu 0.9.4`. For development builds, use an exact committed revision and
+set `--expected-version` to that build's version. Commit runtime edits before
+provisioning so `git archive` includes them; uncommitted files are not built.
 
-For the direct-contact hangup candidate, also enable
+For the direct-contact gateway hangup fix, also enable
 `generic_bridge.sip.allow_tls_contact_on_sips: true` in the generated
 `bridgefu.example.yaml`. The `rendered` field in `sip-headers-state.json` tells
 you which directory contains it. Keep `tls_proxy_flow_policies` empty for the

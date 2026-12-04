@@ -482,5 +482,5 @@ if __name__ == "__main__":
         choices=["participant", "rfc4733"],
         help="Only for builds with aws.dtmf configuration support",
     )
-    p.add_argument("--expected-version", default="bridgefu 0.9.3")
+    p.add_argument("--expected-version", default="bridgefu 0.9.4")
     run(p.parse_args())

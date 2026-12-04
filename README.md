@@ -61,7 +61,7 @@ For complete configurable Vapi → Amazon Connect setups, see the
 For networks that block direct Connect media, use the
 [Connect TURN setup](docs/connect-turn.md) and
 [restricted-egress test](examples/vapi-amazon-connect/tests/TURN.md).
-Bridgefu 0.9.3 uses published rvoip 0.5.1 crates and supports Connect's UDP relay
+Bridgefu 0.9.4 uses published rvoip 0.5.2 crates and supports Connect's UDP relay
 with `ice_servers: []`.
 
 
@@ -86,9 +86,10 @@ checks both codecs, both hangup directions, audio, and cleanup.
 
 ## Tested recipes and how to repeat them
 
-Read the [upcoming release notes](docs/release-next.md) for the DTMF and gateway
-BYE fixes and the separate, still-open Vapi caller-BYE issue. These changes are
-unreleased; complete Connect-originated caller teardown has not passed.
+Read the [0.9.4 release notes](docs/release-0.9.4.md) for the DTMF and gateway
+BYE fixes. **Vapi caller-BYE propagation remains open in
+[SIP-289](https://linear.app/vapi/issue/SIP-289/native-sip-dial-transfer-acknowledges-destination-bye-but-does-not).**
+Complete Connect-originated caller teardown has not passed.
 
 Choose a recipe below for step-by-step setup. The test guides explain the
 prerequisites, commands, expected results, and cleanup; the reports record
@@ -96,13 +97,13 @@ what actually passed.
 
 | Recipe or scenario | What was tested | Repeat the test | Recorded results |
 | --- | --- | --- | --- |
-| [Connect IVR digits and hangup](docs/connect-dtmf.md) | Full 16-digit input, deliberate mismatch, and both hangup origins under restricted Connect UDP egress with `ice_servers: []`. Released 0.9.3 failed IVR input; the unreleased participant-API fix passed. WebRTC closed in both directions; The initial Connect-originated SIP BYE failed; see the follow-up below. | [Step-by-step IVR test](examples/vapi-amazon-connect/tests/DTMF.md) | [December 3 findings and limits](examples/vapi-amazon-connect/tests/DTMF-RESULTS.md) · [JSON](examples/vapi-amazon-connect/tests/dtmf-results.json) |
-| [Connect-initiated gateway hangup](docs/sip-proxy-hangup.md) | Unreleased direct-TLS option: WebRTC closure, released capacity, and BYE acknowledged by Vapi; disabling it on the same binary reproduced failure. Full caller-chain teardown still fails. Independent endpoints reproduce missing caller BYE after Vapi native-SIP transfer; ordinary untransferred hangup passes. | [IVR/hangup steps and control](examples/vapi-amazon-connect/tests/DTMF.md) | [Follow-up findings and limits](examples/vapi-amazon-connect/tests/HANGUP-RESULTS.md) · [initial JSON](examples/vapi-amazon-connect/tests/hangup-results.json) · [caller isolation JSON](examples/vapi-amazon-connect/tests/caller-hangup-results.json) |
+| [Connect IVR digits and hangup](docs/connect-dtmf.md) | Full 16-digit input, deliberate mismatch, and both hangup origins under restricted Connect UDP egress with `ice_servers: []`. Released 0.9.3 failed IVR input; the participant-API fix shipped in 0.9.4 passed on the pre-release candidate. WebRTC closed in both directions; The initial Connect-originated SIP BYE failed; see the follow-up below. | [Step-by-step IVR test](examples/vapi-amazon-connect/tests/DTMF.md) | [December 3 findings and limits](examples/vapi-amazon-connect/tests/DTMF-RESULTS.md) · [JSON](examples/vapi-amazon-connect/tests/dtmf-results.json) |
+| [Connect-initiated gateway hangup](docs/sip-proxy-hangup.md) | 0.9.4 direct-TLS option, tested before the version bump: WebRTC closure, released capacity, and BYE acknowledged by Vapi; disabling it on the same binary reproduced failure. Full caller-chain teardown still fails. Independent endpoints reproduce missing caller BYE after Vapi native-SIP transfer; ordinary untransferred hangup passes. | [IVR/hangup steps and control](examples/vapi-amazon-connect/tests/DTMF.md) | [Follow-up findings and limits](examples/vapi-amazon-connect/tests/HANGUP-RESULTS.md) · [initial JSON](examples/vapi-amazon-connect/tests/hangup-results.json) · [caller isolation JSON](examples/vapi-amazon-connect/tests/caller-hangup-results.json) |
 | [Vapi → Connect: SIP headers](examples/vapi-amazon-connect/sip-headers/README.md) | Live calls with exact header-to-contact attribute mapping and audio both ways; Connect UDP relay with `auto` and `join_ack`, direct media blocked, and `ice_servers: []`. | [Live environment setup](examples/vapi-amazon-connect/tests/E2E.md) → [restricted-egress steps](examples/vapi-amazon-connect/tests/TURN.md) | [November 25 live results](examples/vapi-amazon-connect/tests/TURN.md#recorded-qualification-november-25-2026--merged-main) · [JSON](examples/vapi-amazon-connect/tests/turn-results.json) |
 | [Vapi → Connect: optional correlation ID](examples/vapi-amazon-connect/correlation-id/README.md) | Live context storage and Lambda lookup, exact attributes, two-way audio, missing/expired lookup-token checks, and `auto` relay with direct media blocked and `ice_servers: []`. | [Live environment setup](examples/vapi-amazon-connect/tests/E2E.md) → [correlation-ID relay test](examples/vapi-amazon-connect/tests/TURN.md) | [November 25 live results](examples/vapi-amazon-connect/tests/turn-results.json) |
 | [Connect TURN negative control](docs/connect-turn.md) | Disabling the relay makes the call fail with actual firewall rejects and no relay allocation. This checks that the successful calls depended on TURN. | [Three-case TURN test](examples/vapi-amazon-connect/tests/TURN.md#3-run-the-three-cases-sequentially) | [November 25 live results](examples/vapi-amazon-connect/tests/turn-results.json) |
-| [SIP → WebRTC](examples/sip-to-webrtc/README.md) | Local real-protocol calls with PCMU/PCMA, audio both ways, caller/destination hangup, and cleanup. | [One-command demo and eight-case matrix](examples/native-sip-webrtc/README.md) | [0.9.3 release results](https://github.com/eisenzopf/bridgefu/releases/tag/v0.9.3) · [historical November 23 matrix](examples/native-sip-webrtc/results.json) |
-| [WebRTC → SIP](examples/webrtc-to-sip/README.md) | The reverse direction in the same local matrix, with both codecs and both hangup directions. | [One-command demo and eight-case matrix](examples/native-sip-webrtc/README.md) | [0.9.3 release results](https://github.com/eisenzopf/bridgefu/releases/tag/v0.9.3) · [historical November 23 matrix](examples/native-sip-webrtc/results.json) |
+| [SIP → WebRTC](examples/sip-to-webrtc/README.md) | Local real-protocol calls with PCMU/PCMA, audio both ways, caller/destination hangup, and cleanup. | [One-command demo and eight-case matrix](examples/native-sip-webrtc/README.md) | [0.9.4 release results](https://github.com/eisenzopf/bridgefu/releases/tag/v0.9.4) · [historical November 23 matrix](examples/native-sip-webrtc/results.json) |
+| [WebRTC → SIP](examples/webrtc-to-sip/README.md) | The reverse direction in the same local matrix, with both codecs and both hangup directions. | [One-command demo and eight-case matrix](examples/native-sip-webrtc/README.md) | [0.9.4 release results](https://github.com/eisenzopf/bridgefu/releases/tag/v0.9.4) · [historical November 23 matrix](examples/native-sip-webrtc/results.json) |
 
 The November 25 live tests ran merged main `85527e2`, before the 0.9.2
 version-only runtime metadata bump. The [0.9.2 release report](docs/release-0.9.2.md)
@@ -114,13 +115,14 @@ The Connect tests restrict **Connect UDP media sockets**, while leaving SIP
 and HTTPS/WSS control available. They qualify UDP TURN, not whole-host egress
 allowlisting or TURN over TCP/TLS. The native examples use automated local
 WebRTC peers; they do not qualify a browser, public NAT, or your carrier.
-See [0.9.3 registry release checks](docs/release-0.9.3.md) for the dependency
-switch and [qualification scope](docs/qualification.md) for older evidence and limits.
+See [0.9.4 release checks and known open issue](docs/release-0.9.4.md) and
+[qualification scope](docs/qualification.md) for evidence and limits.
 
 ## Local development
 
-Published Bridgefu 0.9.3 pins rvoip to `0.5.1`; this unreleased development
-branch uses `0.5.2`. Both use checksummed packages from crates.io. `Cargo.lock` records exact package checksums, and CI rejects Git or
+Bridgefu 0.9.4 pins runtime rvoip dependencies to `0.5.2`; the independent SIP
+test caller remains on `0.5.1`. Both use checksummed packages from crates.io.
+`Cargo.lock` records exact package checksums, and CI rejects Git or
 local-path dependencies. No sibling checkout is needed. See
 [Connect TURN setup and validation](docs/connect-turn.md).
 

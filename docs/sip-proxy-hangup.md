@@ -1,8 +1,9 @@
 # Return SIP hangup over a trusted proxy connection
 
-This configuration is an **unreleased Bridgefu change**. Published Bridgefu
-0.9.3 uses crates.io rvoip 0.5.1 and does not expose this setting. The separate
-dependency-upgrade commit uses the published 0.5.2 crates.
+This configuration is available in **Bridgefu 0.9.4 and later**, using crates.io
+rvoip 0.5.2. Bridgefu 0.9.3 uses rvoip 0.5.1 and does not expose these settings.
+The [release notes](release-0.9.4.md) distinguish the gateway fix from the still-open
+Vapi original-caller BYE issue, SIP-289.
 
 Both rvoip 0.5.1 and 0.5.2 already support reuse of an accepted TLS connection.
 Bridgefu must expose the appropriate explicit option for the provider's SIP

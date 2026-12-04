@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Connect IVR DTMF, rvoip 0.5.2, and gateway BYE
+## 0.9.4 — 2026-12-03
 
 - Fix Connect IVR keypad delivery by forwarding received SIP DTMF events through
   the Connect participant API. Transport, endpoint, pacing, and timeouts remain
@@ -14,13 +14,13 @@
   separate configurable TLS proxy-flow policies for Record-Route deployments.
   These options already exist upstream; the production integration fix is in
   Bridgefu. Neither option disables certificate verification.
-- **Still open: Vapi caller BYE propagation (SIP-289).** Connect hangup closes
+- **Still open: Vapi caller BYE propagation ([SIP-289](https://linear.app/vapi/issue/SIP-289/native-sip-dial-transfer-acknowledges-destination-bye-but-does-not)).** Connect hangup closes
   WebRTC, releases gateway resources, and receives 200 OK from Vapi for
   Bridgefu's BYE, but the original caller receives no BYE in the tested native-SIP
   `dial` transfer path. Independent Python endpoints reproduce the failure.
   Full Connect-originated caller teardown is not fixed or qualified by these
   changes. Caller-originated teardown passed.
-- See [upcoming release notes](docs/release-next.md) for configuration changes,
+- See [0.9.4 release notes](docs/release-0.9.4.md) for configuration changes,
   exact test provenance, cleanup evidence, and the separately tracked open issue.
 
 ## 0.9.3 — 2026-11-25
