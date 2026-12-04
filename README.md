@@ -86,6 +86,10 @@ checks both codecs, both hangup directions, audio, and cleanup.
 
 ## Tested recipes and how to repeat them
 
+Read the [upcoming release notes](docs/release-next.md) for the DTMF and gateway
+BYE fixes and the separate, still-open Vapi caller-BYE issue. These changes are
+unreleased; complete Connect-originated caller teardown has not passed.
+
 Choose a recipe below for step-by-step setup. The test guides explain the
 prerequisites, commands, expected results, and cleanup; the reports record
 what actually passed.
