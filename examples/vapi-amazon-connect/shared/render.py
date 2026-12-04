@@ -4,6 +4,7 @@
 import argparse
 import copy
 import json
+import ipaddress
 from pathlib import Path
 import re
 import yaml
@@ -27,7 +28,39 @@ RESERVED = {
 }
 
 
+def tls_proxy_endpoints(c):
+    """Explicit logical Record-Route endpoints, restricted by SIP admission."""
+    endpoints = c.get("sip_tls_proxy_endpoints", [])
+    if not isinstance(endpoints, list) or len(endpoints) > 64:
+        raise ValueError("Configure at most 64 SIP TLS proxy endpoints")
+    if not endpoints:
+        return []
+    result = []
+    networks = [ipaddress.ip_network(cidr) for cidr in c["signaling_cidrs"]]
+    for endpoint in endpoints:
+        try:
+            host, port = endpoint.rsplit(":", 1)
+            address = ipaddress.ip_address(host.strip("[]"))
+            port = int(port)
+        except (AttributeError, ValueError):
+            raise ValueError("SIP TLS proxy endpoints must be IP:port") from None
+        if address.is_unspecified or address.is_multicast or not 1 <= port <= 65535:
+            raise ValueError("SIP TLS proxy endpoints require a unicast IP and port")
+        if not any(address in network for network in networks):
+            raise ValueError("SIP TLS proxy endpoint is outside signaling_cidrs")
+        normalized = (
+            f"[{address}]:{port}" if address.version == 6 else f"{address}:{port}"
+        )
+        if normalized in result:
+            raise ValueError("SIP TLS proxy endpoints must be unique")
+        result.append(normalized)
+    return result
+
+
 def validate(c):
+    if not isinstance(c.get("sip_allow_tls_contact_on_sips", False), bool):
+        raise ValueError("sip_allow_tls_contact_on_sips must be a boolean")
+    tls_proxy_endpoints(c)
     if c["mode"] not in ("sip-headers", "correlation-id"):
         raise ValueError("Unknown mode")
     if not re.fullmatch(r"[a-z][a-z0-9_-]{0,39}", c["sip_user"]):
@@ -547,6 +580,24 @@ def render(c, out):
         gateway["aws"]["turn"] = copy.deepcopy(c["connect_turn"])
     if "webrtc" in c:
         gateway["generic_bridge"] = {"webrtc": copy.deepcopy(c["webrtc"])}
+    if c.get("sip_allow_tls_contact_on_sips", False):
+        gateway.setdefault("generic_bridge", {}).setdefault("sip", {})[
+            "allow_tls_contact_on_sips"
+        ] = True
+    endpoints = tls_proxy_endpoints(c)
+    if endpoints:
+        instance = next(iter(gateway["recipes"]))
+        gateway.setdefault("generic_bridge", {}).setdefault("sip", {})[
+            "tls_proxy_flow_policies"
+        ] = [
+            {
+                "issuer": "bridgefu:recipe-catalog",
+                "tenant": instance,
+                "subject": "bridgefu-recipe:" + instance,
+                "proxy_endpoint": endpoint,
+            }
+            for endpoint in endpoints
+        ]
     write(out / "bridgefu.example.yaml", yaml.safe_dump(gateway, sort_keys=False))
     args = [f for f in c["fields"] if f["source"].startswith("arguments.")]
     tool = {

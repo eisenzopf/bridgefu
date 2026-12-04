@@ -52,6 +52,62 @@ class Examples(unittest.TestCase):
     def settings(self, mode="sip-headers"):
         return json.loads((ROOT / mode / "settings.example.json").read_text())
 
+    def test_direct_tls_contact_option_is_explicit_and_preserves_relay_settings(self):
+        for mode in ("sip-headers", "correlation-id"):
+            c = self.settings(mode)
+            c["webrtc"] = {"ice_servers": []}
+            with tempfile.TemporaryDirectory() as d:
+                gateway = render.render(c, d)
+                self.assertFalse(
+                    gateway.get("generic_bridge", {})
+                    .get("sip", {})
+                    .get("allow_tls_contact_on_sips", False)
+                )
+                c["sip_allow_tls_contact_on_sips"] = True
+                gateway = render.render(c, d)
+            self.assertTrue(
+                gateway["generic_bridge"]["sip"]["allow_tls_contact_on_sips"]
+            )
+            self.assertEqual(gateway["generic_bridge"]["webrtc"]["ice_servers"], [])
+            self.assertNotIn(
+                "tls_proxy_flow_policies", gateway["generic_bridge"]["sip"]
+            )
+            c["sip_allow_tls_contact_on_sips"] = "true"
+            with self.assertRaises(ValueError):
+                render.validate(c)
+
+    def test_tls_proxy_policy_preserves_customer_endpoints_and_relay_settings(self):
+        for mode in ("sip-headers", "correlation-id"):
+            c = self.settings(mode)
+            c["signaling_cidrs"] = ["192.0.2.0/24"]
+            c["sip_tls_proxy_endpoints"] = ["192.0.2.12:5061", "192.0.2.13:7443"]
+            c["webrtc"] = {"ice_servers": []}
+            with tempfile.TemporaryDirectory() as d:
+                gateway = render.render(c, d)
+            policies = gateway["generic_bridge"]["sip"]["tls_proxy_flow_policies"]
+            self.assertEqual(
+                [p["proxy_endpoint"] for p in policies], c["sip_tls_proxy_endpoints"]
+            )
+            instance = next(iter(gateway["recipes"]))
+            self.assertTrue(
+                all(
+                    p["tenant"] == instance
+                    and p["subject"] == "bridgefu-recipe:" + instance
+                    for p in policies
+                )
+            )
+            self.assertEqual(gateway["generic_bridge"]["webrtc"]["ice_servers"], [])
+            self.assertTrue(all("renewal_authority" not in p for p in policies))
+        for endpoints in [
+            ["203.0.113.1:5061"],
+            ["192.0.2.12:0"],
+            ["0.0.0.0:5061"],
+            ["192.0.2.12:5061"] * 2,
+        ]:
+            c["sip_tls_proxy_endpoints"] = endpoints
+            with self.assertRaises(ValueError):
+                render.validate(c)
+
     def test_custom_fields_generate_every_contract(self):
         for mode in ("sip-headers", "correlation-id"):
             c = self.settings(mode)
@@ -84,9 +140,11 @@ class Examples(unittest.TestCase):
                 )
                 self.assertEqual(
                     gateway["context"]["allow_headers"],
-                    {"X-My-Ticket": "my_ticket"}
-                    if mode == "sip-headers"
-                    else {"X-My-Lookup": "lookup_token"},
+                    (
+                        {"X-My-Ticket": "my_ticket"}
+                        if mode == "sip-headers"
+                        else {"X-My-Lookup": "lookup_token"}
+                    ),
                 )
                 template = render.template(c, render.validate(c))
                 self.assertEqual(

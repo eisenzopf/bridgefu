@@ -428,6 +428,11 @@ generic_bridge:
     #   private_key: env:BRIDGEFU_SIP_TLS_KEY_PATH
     #   client_ca_certificate: /run/tls/vapi-client-ca.pem
     #   require_client_certificate: false
+    # Optional same-dialog reuse of a trusted proxy's incoming TLS flow.
+    # See docs/sip-proxy-hangup.md for identity and Record-Route requirements.
+    tls_proxy_flow_policies: []
+    # Direct SIPS peer without Record-Route: opt into retained TLS Contact flow.
+    allow_tls_contact_on_sips: false
     # Mandatory named Vapi ingress requires `required`; disabled preserves the
     # legacy plain-RTP listener when no secure named route is configured.
     srtp: disabled # required | preferred | disabled

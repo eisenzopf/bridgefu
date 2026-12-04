@@ -3,12 +3,24 @@
 import argparse
 from datetime import datetime, timezone
 import json
+import inspect
 from pathlib import Path
 import shlex
 import time
 import yaml
-from live import command, download_command, install, save, session, upload, vapi
+from live import (
+    command,
+    download_command,
+    install,
+    save,
+    session,
+    upload,
+    vapi,
+    store_test_secret,
+    secret_to_file_command,
+)
 from ivr_flow import build, evaluate, mismatching_digits, validate
+from hangup_evidence import bye_evidence, call_evidence
 from restricted_egress import (
     apply_config,
     firewall_script,
@@ -19,6 +31,33 @@ from restricted_egress import (
 
 def remote_python(state, code):
     return command(state, "python3 -c " + shlex.quote(code))
+
+
+def gateway_evidence(state, started, case):
+    """Analyze the complete journal on the host; export no raw signaling."""
+    code = (
+        "import json,subprocess\n"
+        + inspect.getsource(bye_evidence)
+        + "\n"
+        + inspect.getsource(call_evidence)
+        + "\njournal=subprocess.check_output("
+        + repr(
+            [
+                "journalctl",
+                "-u",
+                "bridgefu",
+                "--since",
+                "@" + str(started),
+                "--no-pager",
+                "-o",
+                "cat",
+            ]
+        )
+        + ",text=True)\nprint(json.dumps(call_evidence(journal)))"
+    )
+    evidence = json.loads(remote_python(state, code))
+    save(case / "gateway-evidence.json", evidence)
+    return evidence
 
 
 def socket_count(state, network):
@@ -41,6 +80,8 @@ print(json.dumps({'active_calls':c.execute("select count(*) from calls where cal
 
 
 def run(a):
+    if not 1 <= a.hangup_timeout_seconds <= 300:
+        raise ValueError("hangup timeout must be between 1 and 300 seconds")
     state = json.loads(a.state.read_text())
     parent = a.state.parent
     if state.get("cleaned_up"):
@@ -65,6 +106,11 @@ def run(a):
     rendered = Path(mode["rendered"]) / "bridgefu.example.yaml"
     original_config = rendered.read_text()
     configured = apply_config(yaml.safe_load(original_config), network, "auto")
+    # Bridgefu reads its YAML filter, not RUST_LOG. Keep noisy media disabled.
+    configured.setdefault("observability", {})["log_level"] = (
+        "info,rvoip_media_core=warn,rvoip_rtp_core=warn,rvoip_core=debug,"
+        "rvoip_sip=debug,rvoip_sip_dialog=debug,rvoip_sip_transport=debug"
+    )
     if a.dtmf_transport:
         configured.setdefault("aws", {}).setdefault("dtmf", {})[
             "transport"
@@ -90,6 +136,7 @@ def run(a):
         "tested_at_utc": datetime.now(timezone.utc).isoformat(),
         "mode": a.mode,
         "hangup_origin": a.hangup,
+        "hangup_timeout_seconds": a.hangup_timeout_seconds,
         "expected_digit_count": len(expected),
         "passed": False,
         "ivr_recognition_passed": False,
@@ -97,6 +144,15 @@ def run(a):
         "ice_servers_empty": True,
         "relay_only": True,
         "runtime_source_revision": state.get("runtime_source_revision"),
+        "runtime_rvoip_version": state.get("runtime_rvoip_version"),
+        "sip_allow_tls_contact_on_sips": configured.get("generic_bridge", {})
+        .get("sip", {})
+        .get("allow_tls_contact_on_sips", False),
+        "sip_tls_proxy_policy_count": len(
+            configured.get("generic_bridge", {})
+            .get("sip", {})
+            .get("tls_proxy_flow_policies", [])
+        ),
         "runtime_build_kind": state.get("runtime_build_kind", "released_tag"),
         "runtime_base_revision": state.get("runtime_base_revision"),
         "runtime_patch_archive_sha256": state.get("runtime_patch_archive_sha256"),
@@ -112,10 +168,6 @@ def run(a):
             InstanceId=instance, ContactFlowId=flow, Content=json.dumps(build(settings))
         )
         install(state, mode, parent)
-        command(
-            state,
-            "mkdir -p /etc/systemd/system/bridgefu.service.d\nprintf '[Service]\\nEnvironment=RUST_LOG=info,rvoip_sip=info,rvoip_core=debug,rvoip_sip_dialog=debug,rvoip_sip_transport=debug,rvoip_webrtc=debug,webrtc=info\\n' > /etc/systemd/system/bridgefu.service.d/test-logging.conf\nsystemctl daemon-reload\nsystemctl restart bridgefu",
-        )
         command(state, firewall_script(network, "install"))
         version = command(state, "/usr/local/bin/bridgefu --version").strip()
         report["runtime_version"] = version
@@ -127,19 +179,25 @@ def run(a):
         report["sockets_before_call"] = socket_count(state, network)
         if report["sockets_before_call"] != 0:
             raise RuntimeError("existing_Connect_media_socket")
-        for name in ("source-settings.json", "sip-auth.json"):
-            upload(state, case / name, case.name + "/" + name)
+        upload(
+            state, case / "source-settings.json", case.name + "/source-settings.json"
+        )
+        auth_arn = store_test_secret(
+            state, "CallerCredentialSecretArn", json.dumps(mode["test"]["auth"])
+        )
         script = (
             "set -eu\n"
             + download_command(
                 state, case.name + "/source-settings.json", remote + ".settings"
             )
             + "\n"
-            + download_command(state, case.name + "/sip-auth.json", remote + ".auth")
+            + secret_to_file_command(auth_arn, remote + ".auth")
             + "\n"
         )
         args = [
             "/usr/local/bin/bridgefu-vapi-sip-smoke",
+            "--sip-port",
+            str(state.get("caller_sip_port", 5076)),
             "--sip-uri",
             mode["test"]["sip_uri"],
             "--prompt-pcm",
@@ -152,6 +210,8 @@ def run(a):
             remote + ".json",
             "--timeout-seconds",
             "240",
+            "--hangup-timeout-seconds",
+            str(a.hangup_timeout_seconds),
             "--auth-stdin",
             "--ivr-settings",
             remote + ".settings",
@@ -169,7 +229,9 @@ def run(a):
             + remote
             + ".log 2>&1"
         )
-        command_id = command(state, script, timeout=280, wait=False)
+        command_id = command(
+            state, script, timeout=260 + a.hangup_timeout_seconds, wait=False
+        )
         save(
             case / "ownership.json", {"source_command": command_id, "contact_id": None}
         )
@@ -243,7 +305,7 @@ def run(a):
         command(state, "touch " + remote + ".finish")
         if a.hangup == "connect":
             connect.stop_contact(InstanceId=instance, ContactId=contact_id)
-        deadline = time.monotonic() + 35
+        deadline = time.monotonic() + a.hangup_timeout_seconds + 15
         while time.monotonic() < deadline:
             invocation = ssm.get_command_invocation(
                 CommandId=command_id, InstanceId=state["gateway_outputs"]["InstanceId"]
@@ -279,22 +341,26 @@ def run(a):
         save(case / "contact.json", json.loads(json.dumps(contact, default=str)))
         report["contact_disconnected"] = bool(contact.get("DisconnectTimestamp"))
         report["firewall"] = counters(state)
-        journal = command(
-            state,
-            f"journalctl -u bridgefu --since @{started} --no-pager -o cat | grep -Ei 'Sending BYE|Failed to send initial request|peer connection state changed|TURN UDP allocation established|Connect ICE selected candidate pair' | tail -30 || true",
-        )
-        (case / "journal-private.log").write_text(journal)
-        report["relay_selected"] = (
-            'local_candidate_type="relay"' in journal
-            or '"local_candidate_type":"relay"' in journal
-        )
-        report["gateway_logged_outbound_bye"] = "Sending BYE" in journal
-        report["gateway_bye_initial_send_failed"] = any(
-            "method=BYE" in line and "Failed to send initial request" in line
-            for line in journal.splitlines()
-        )
-        report["gateway_logged_closed_peer"] = (
-            "peer connection state changed: closed" in journal.lower()
+        evidence = gateway_evidence(state, started, case)
+        report["relay_selected"] = evidence["relay_selected"]
+        bye = evidence["gateway_bye"]
+        report["gateway_bye"] = bye
+        report["gateway_logged_outbound_bye"] = bye["initial_send_attempted"]
+        report["gateway_bye_initial_send_failed"] = bye["initial_send_failed"]
+        report["gateway_logged_closed_peer"] = evidence["gateway_logged_closed_peer"]
+        report["gateway_hangup_passed"] = bool(
+            report["contact_disconnected"]
+            and report["sockets_during_call"] > 0
+            and report["sockets_after_call"] == 0
+            and report["gateway_logged_closed_peer"]
+            and not any(report["gateway_cleanup"].values())
+            and report["service_still_running_during_cleanup_assertion"]
+            and not bye["initial_send_failed"]
+            and (
+                bye["success_response_received"]
+                if a.hangup == "connect"
+                else peer.get("source_sent_bye_to_vapi")
+            )
         )
         report["hangup_passed"] = bool(
             peer.get("sip_call_ended")
@@ -308,6 +374,7 @@ def run(a):
             and (
                 peer.get("source_received_bye_from_vapi")
                 and report["gateway_logged_outbound_bye"]
+                and bye["success_response_received"]
                 if a.hangup == "connect"
                 else peer.get("source_sent_bye_to_vapi")
             )
@@ -325,15 +392,7 @@ def run(a):
         # Restore only the exact flow owned by this disposable sandbox.
         failures = []
         try:
-            private_log = command(
-                state,
-                f"journalctl -u bridgefu --since @{started} --no-pager -o cat | tail -200",
-            )
-            (case / "gateway-private.log").write_text(private_log)
-            if command_id:
-                (case / "source-private.log").write_text(
-                    command(state, "tail -100 " + remote + ".log 2>/dev/null || true")
-                )
+            gateway_evidence(state, started, case)
         except Exception as error:
             failures.append("journal_gateway:" + type(error).__name__)
         # Retain only calls belonging to the assistant created by this run.
@@ -414,6 +473,7 @@ if __name__ == "__main__":
     p.add_argument("--network-settings", type=Path, required=True)
     p.add_argument("--mode", choices=["inband", "rfc4733", "none"], required=True)
     p.add_argument("--hangup", choices=["source", "connect"], default="source")
+    p.add_argument("--hangup-timeout-seconds", type=int, default=20)
     p.add_argument("--tone-ms", type=int, default=180)
     p.add_argument("--gap-ms", type=int, default=200)
     p.add_argument("--negative", action="store_true")

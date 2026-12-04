@@ -4,6 +4,8 @@
   "sip_host": "sip.bridgefu.example",
   "sip_user": "support",
   "media_public_ip": "203.0.113.10",
+  "sip_tls_proxy_endpoints": [],
+  "sip_allow_tls_contact_on_sips": false,
   "signaling_cidrs": [
     "198.51.100.0/24"
   ],

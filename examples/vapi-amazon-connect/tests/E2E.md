@@ -19,6 +19,12 @@ It runs both recipes separately. It creates a temporary authenticated Vapi SIP e
 
 All speech and context are synthetic. Raw call records, resource IDs, browser troubleshooting text, SIP credentials, and state remain in a private local directory. The report contains only assertion results, configured field names, and audio counters. Its duration is the whole test—including speech, probes, and verification—not handoff latency. The audio probes carry no session ID or other context.
 
+The disposable host reads its caller credentials and gateway environment from
+two scoped Secrets Manager entries. Credential files are excluded from S3
+artifacts. The IVR/hangup runner analyzes raw signaling on the host and exports
+only assertions; deleting the host removes those raw logs. Start with a fresh
+sandbox if an older state file does not contain the two secret outputs.
+
 ## Before running
 
 Use an AWS test account/profile, a Vapi private key, and a **public Route 53 hosted zone you control**. The test creates one new subdomain within that zone. You need Python 3.10+, Node.js, npm, Git, and ripgrep locally. CloudFormation builds Bridgefu on an isolated ARM64 EC2 host using the pinned Rust toolchain; a first build can take 30–45 minutes. The synthetic SIP caller builds afterward, so total provisioning can take longer. Wait for the final readiness message before starting calls.
@@ -43,6 +49,12 @@ chmod 700 examples/vapi-amazon-connect/.local/live
 ```
 
 Authenticate your AWS profile and supply `VAPI_PRIVATE_KEY` through your usual secret mechanism. Never put the key in a command argument or the settings JSON.
+
+The template permits inbound signaling to the synthetic caller's UDP SIP port
+only from the two configured signaling CIDRs. This lets a remote BYE arrive
+after the caller's original outbound UDP tracking entry expires. The default
+caller port is 5076; `--caller-sip-port` changes both the security-group rule and
+the caller's advertised/listening port. It is separate from Bridgefu's TLS port.
 
 ## 2. Provision the disposable environment
 

@@ -63,6 +63,9 @@ struct Args {
     media_port_start: u16,
     #[arg(long, default_value_t = 120)]
     timeout_seconds: u64,
+    /// Deadline for observing remote SIP hangup after an IVR probe.
+    #[arg(long, default_value_t = 20, value_parser = clap::value_parser!(u64).range(1..=300))]
+    hangup_timeout_seconds: u64,
     /// Read the temporary Vapi SIP Digest credential as JSON from standard input.
     #[arg(long)]
     auth_stdin: bool,
@@ -755,9 +758,10 @@ async fn run(args: Args) -> anyhow::Result<()> {
             Duration::from_secs(args.timeout_seconds),
         )
         .await;
+        let hangup_started = std::time::Instant::now();
         let ended = if settings.hangup == "connect" && probe.is_ok() {
             handle
-                .wait_for_end(Some(Duration::from_secs(20)))
+                .wait_for_end(Some(Duration::from_secs(args.hangup_timeout_seconds)))
                 .await
                 .map(|_| ())
         } else {
@@ -767,13 +771,23 @@ async fn run(args: Args) -> anyhow::Result<()> {
                 .map(|_| ())
         };
         let wire = wire.lock().await;
-        let result = serde_json::json!({"schema_version":1, "scenario":"connect-ivr-dtmf",
+        let mut result = serde_json::json!({"schema_version":1, "scenario":"connect-ivr-dtmf",
             "probe": probe.as_ref().ok(), "probe_completed":probe.is_ok(),
             "hangup_origin":settings.hangup, "sip_call_ended":ended.is_ok(),
+            "hangup_timeout_seconds":args.hangup_timeout_seconds,
+            "hangup_observation_elapsed_ms":hangup_started.elapsed().as_millis(),
             "source_received_bye_from_vapi":wire.inbound_bye,
             "source_sent_bye_to_vapi":wire.outbound_bye,
             "redacted":true});
         drop(wire);
+        // Preserve the failed remote-hangup observation, then explicitly end
+        // our disposable caller leg. Dropping the peer is not a SIP BYE.
+        if settings.hangup == "connect" && ended.is_err() {
+            result["timeout_cleanup_bye_completed"] = serde_json::json!(handle
+                .hangup_and_wait(Some(Duration::from_secs(10)))
+                .await
+                .is_ok());
+        }
         shutdown.shutdown();
         let _ = tokio::time::timeout(Duration::from_secs(5), peer_task).await;
         write_observation(&args.output, &result)?;

@@ -2,6 +2,14 @@
 
 Use the [six-step setup](../SETUP.md) to try both recipes in a disposable environment. For your own infrastructure, follow the [service-by-service walkthrough](../EXISTING-ENVIRONMENT.md) and select this directory's `settings.example.json`.
 
+For a direct SIPS transfer without Record-Route, explicitly set
+`"sip_allow_tls_contact_on_sips": true` in your private settings to retain the
+incoming TLS connection for hangup. For a record-routing proxy, configure
+`sip_tls_proxy_endpoints` instead. Both options default off; follow the
+[TLS hangup guide](../../../docs/sip-proxy-hangup.md) and check the
+[live qualification](../tests/HANGUP-RESULTS.md).
+This requires the unreleased Bridgefu configuration change described there.
+
 The default four application values are the same as the [header example](../sip-headers/README.md). The transfer Lambda stores them in DynamoDB with an explicit expiry and puts only an opaque token in the configured SIP header. By default that is `X-Correlation-Id`, mapped by Bridgefu to the customer attribute `handoff_id`. Both names and the TTL are configurable.
 
 Bridgefu forwards the selected header into the contact's attributes. It does not generate this token or query DynamoDB. The entry flow invokes the lookup Lambda, which validates the Connect instance, retrieves the unexpired item, and returns the configured field names. The flow sets `$.Attributes.<configured-name>` before transferring to your target flow.

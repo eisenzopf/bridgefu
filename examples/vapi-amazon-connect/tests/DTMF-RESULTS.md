@@ -65,20 +65,18 @@ Trying state”** with a transport failure. The caller received no BYE through
 Vapi during the 20-second observation window. This reproduced on both builds.
 Releasing internal capacity does not prove that SIP teardown reached the peer.
 
-The confirmed failure boundary is rvoip's initial in-dialog BYE route/send
-operation. Its safe diagnostic exposes only `operation_error`, so these logs
-do not establish the precise route or TLS error. Code review identified a
-candidate: TLS route preparation accepts an exact retained flow without an
-authority, while TLS request sending still requires an authenticated next-hop
-authority. This is a hypothesis, not a proven cause of this call's failure.
+The confirmed failure boundary in these initial tests was the in-dialog BYE
+route/send operation. The logs exposed only `operation_error`, so they did not
+establish a library defect or the precise route/TLS error.
 
-The proposed next change is a separate rvoip regression reproducing an inbound
-TLS INVITE followed by a server-originated BYE and its 200 response, using the
-same route/flow policy as this deployment. Add safe, categorical route/send
-diagnostics, then fix the demonstrated route or retained-flow failure while
-preserving peer authentication and stale-flow rejection. Repeat the live
-Connect-originated case through Vapi before claiming the issue fixed. No SIP
-security checks should be weakened to make the test pass.
+Follow-up code review ruled out the initial missing-authority hypothesis for
+the retained-dialog path. The fresh rvoip 0.5.2 baseline also failed BYE delivery.
+The actual transfer used a direct SIPS Contact without Record-Route, and
+Bridgefu did not expose rvoip's existing direct-contact flow option. Enabling
+that explicit option produced a successful BYE response from Vapi and WebRTC
+closure. The synthetic caller still did not observe BYE, so full caller-chain
+teardown remains unqualified. See the [follow-up builds, controls, and limits](HANGUP-RESULTS.md).
+These historical failures remain recorded as failures.
 
 ## Provenance and local checks
 

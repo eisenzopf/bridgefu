@@ -72,6 +72,28 @@ def upload(s, local, key):
     session(s).client("s3").upload_file(str(local), s["artifact_bucket"], key)
 
 
+def store_test_secret(s, output, value):
+    """Keep temporary credentials out of artifact archives and command text."""
+    arn = s["gateway_outputs"][output]
+    session(s).client("secretsmanager").put_secret_value(
+        SecretId=arn, SecretString=value
+    )
+    return arn
+
+
+def secret_to_file_command(arn, target):
+    code = (
+        "import boto3,os; os.umask(0o077); "
+        "value=boto3.client('secretsmanager',region_name="
+        + repr(arn.split(":")[3])
+        + ").get_secret_value(SecretId="
+        + repr(arn)
+        + ')["SecretString"]; '
+        "open(" + repr(target) + ", 'w').write(value)"
+    )
+    return "python3 -c " + shlex.quote(code) + "\n"
+
+
 def download_command(s, key, target):
     code = (
         "import boto3; boto3.client('s3').download_file("
@@ -96,6 +118,7 @@ def provision(a):
         "region": a.region,
         "stacks": [],
         "vapi": [],
+        "caller_sip_port": a.caller_sip_port,
     }
     b = session(s)
     s["account_id"] = b.client("sts").get_caller_identity()["Account"]
@@ -112,6 +135,7 @@ def provision(a):
                 "ConnectInstanceArn": s["sandbox_outputs"]["ConnectInstanceArn"],
                 "SignalingCidr1": a.signaling_cidr[0],
                 "SignalingCidr2": a.signaling_cidr[1],
+                "CallerSipPort": str(a.caller_sip_port),
             }
         name = a.name + "-" + suffix
         s["stacks"].append(name)
@@ -322,8 +346,10 @@ def install(s, st, p):
     )
     with tarfile.open(p / "config.tar.gz", "w:gz") as t:
         t.add(work / "bridgefu.yaml", arcname="bridgefu.yaml")
-        t.add(work / "env", arcname="env")
         t.add(out / "recipe", arcname="recipe")
+    env_arn = store_test_secret(
+        s, "GatewayEnvironmentSecretArn", (work / "env").read_text()
+    )
     upload(s, p / "config.tar.gz", "config.tar.gz")
     command(
         s,
@@ -332,6 +358,9 @@ def install(s, st, p):
 set -eu
 mkdir -p /etc/bridgefu
 tar -xzf /tmp/config.tar.gz -C /etc/bridgefu
+"""
+        + secret_to_file_command(env_arn, "/etc/bridgefu/env")
+        + """
 chmod 600 /etc/bridgefu/env
 set -a
 . /etc/bridgefu/env
@@ -416,6 +445,7 @@ if __name__ == "__main__":
     parser.add_argument("--zone-id")
     parser.add_argument("--zone-name")
     parser.add_argument("--signaling-cidr", action="append", default=[])
+    parser.add_argument("--caller-sip-port", type=int, default=5076)
     parser.add_argument(
         "--sip-security",
         choices=["sips_srtp", "sips_optional_srtp"],
@@ -423,6 +453,8 @@ if __name__ == "__main__":
     )
     parser.add_argument("--mode", choices=[x[0] for x in MODES])
     a = parser.parse_args()
+    if not 1024 <= a.caller_sip_port <= 65535:
+        parser.error("caller SIP port must be between 1024 and 65535")
     a.state = a.state.resolve()
     if a.action == "provision" and (
         not all([a.profile, a.name, a.zone_id, a.zone_name])

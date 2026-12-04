@@ -1,0 +1,476 @@
+{
+  "schema": "bridgefu.caller-hangup-investigation.v1",
+  "date_local": "2026-12-03",
+  "timezone": "America/Los_Angeles",
+  "redacted": true,
+  "full_connect_originated_teardown_passed": false,
+  "finding": "The gateway TLS-flow routing fix works. The remaining missing caller BYE reproduces through the tested Vapi native-SIP dial transfer with independent endpoints; the internal provider cause is not established.",
+  "runtime_status": "unreleased candidate; published Bridgefu 0.9.3 still pins rvoip 0.5.1",
+  "full_cases": [
+    {
+      "schema": "bridgefu.connect-ivr.v1",
+      "tested_at_utc": "2026-12-04T01:56:09.381238+00:00",
+      "mode": "rfc4733",
+      "hangup_origin": "connect",
+      "hangup_timeout_seconds": 60,
+      "expected_digit_count": 16,
+      "passed": false,
+      "ivr_recognition_passed": true,
+      "hangup_passed": false,
+      "ice_servers_empty": true,
+      "relay_only": true,
+      "runtime_source_revision": "e64dd4f06654a4be4a0a1c7671a0c542b1312460",
+      "runtime_rvoip_version": "0.5.2",
+      "sip_allow_tls_contact_on_sips": true,
+      "sip_tls_proxy_policy_count": 0,
+      "runtime_build_kind": "unreleased_direct_tls_contact_configuration",
+      "runtime_base_revision": null,
+      "runtime_patch_archive_sha256": null,
+      "dtmf_transport_configured": "participant",
+      "firewall_scope": "Connect UDP media sockets; SIP and HTTPS/WSS control remain available",
+      "runtime_version": "bridgefu 0.9.3",
+      "runtime_binary_sha256": "85f172a0346951ac6e44ca465ee3d573b2a48f1e99ef2e45ffb246bc578c5b1d",
+      "sockets_before_call": 0,
+      "sockets_during_call": 1,
+      "ivr": {
+        "flow_finished": true,
+        "stored_input_present": true,
+        "stored_digit_count": 16,
+        "exact_sequence_match": true,
+        "ivr_branch": "match",
+        "negative_control": false,
+        "no_input_control": false,
+        "passed": true
+      },
+      "source_peer": {
+        "hangup_observation_elapsed_ms": 60000,
+        "hangup_origin": "connect",
+        "hangup_timeout_seconds": 60,
+        "probe": {
+          "digits_sent": 17,
+          "mode": "rfc4733",
+          "recognition_proven_by_sender": false,
+          "trigger_observed": true
+        },
+        "probe_completed": true,
+        "redacted": true,
+        "scenario": "connect-ivr-dtmf",
+        "schema_version": 1,
+        "sip_call_ended": false,
+        "source_received_bye_from_vapi": false,
+        "source_sent_bye_to_vapi": false
+      },
+      "gateway_cleanup": {
+        "active_calls": 0,
+        "reserved_calls": 0,
+        "unreleased_assignments": 0
+      },
+      "sockets_after_call": 0,
+      "service_still_running_during_cleanup_assertion": true,
+      "contact_disconnected": true,
+      "firewall": {
+        "accepted": 1063,
+        "rejected": 0
+      },
+      "relay_selected": true,
+      "gateway_bye": {
+        "initial_send_attempted": true,
+        "success_response_received": true,
+        "initial_send_failed": false
+      },
+      "gateway_logged_outbound_bye": true,
+      "gateway_bye_initial_send_failed": false,
+      "gateway_logged_closed_peer": true,
+      "gateway_hangup_passed": true,
+      "case_cleanup_errors": []
+    },
+    {
+      "schema": "bridgefu.connect-ivr.v1",
+      "tested_at_utc": "2026-12-04T02:11:06.072234+00:00",
+      "mode": "rfc4733",
+      "hangup_origin": "source",
+      "hangup_timeout_seconds": 20,
+      "expected_digit_count": 16,
+      "passed": true,
+      "ivr_recognition_passed": true,
+      "hangup_passed": true,
+      "ice_servers_empty": true,
+      "relay_only": true,
+      "runtime_source_revision": "e64dd4f06654a4be4a0a1c7671a0c542b1312460",
+      "runtime_rvoip_version": "0.5.2",
+      "sip_allow_tls_contact_on_sips": true,
+      "sip_tls_proxy_policy_count": 0,
+      "runtime_build_kind": "unreleased_direct_tls_contact_configuration",
+      "runtime_base_revision": null,
+      "runtime_patch_archive_sha256": null,
+      "dtmf_transport_configured": "participant",
+      "firewall_scope": "Connect UDP media sockets; SIP and HTTPS/WSS control remain available",
+      "runtime_version": "bridgefu 0.9.3",
+      "runtime_binary_sha256": "85f172a0346951ac6e44ca465ee3d573b2a48f1e99ef2e45ffb246bc578c5b1d",
+      "sockets_before_call": 0,
+      "sockets_during_call": 1,
+      "ivr": {
+        "flow_finished": true,
+        "stored_input_present": true,
+        "stored_digit_count": 16,
+        "exact_sequence_match": true,
+        "ivr_branch": "match",
+        "negative_control": false,
+        "no_input_control": false,
+        "passed": true
+      },
+      "source_peer": {
+        "hangup_observation_elapsed_ms": 2,
+        "hangup_origin": "source",
+        "hangup_timeout_seconds": 20,
+        "probe": {
+          "digits_sent": 17,
+          "mode": "rfc4733",
+          "recognition_proven_by_sender": false,
+          "trigger_observed": true
+        },
+        "probe_completed": true,
+        "redacted": true,
+        "scenario": "connect-ivr-dtmf",
+        "schema_version": 1,
+        "sip_call_ended": true,
+        "source_received_bye_from_vapi": false,
+        "source_sent_bye_to_vapi": true
+      },
+      "gateway_cleanup": {
+        "active_calls": 0,
+        "reserved_calls": 0,
+        "unreleased_assignments": 0
+      },
+      "sockets_after_call": 0,
+      "service_still_running_during_cleanup_assertion": true,
+      "contact_disconnected": true,
+      "firewall": {
+        "accepted": 1160,
+        "rejected": 0
+      },
+      "relay_selected": true,
+      "gateway_bye": {
+        "initial_send_attempted": false,
+        "success_response_received": false,
+        "initial_send_failed": false
+      },
+      "gateway_logged_outbound_bye": false,
+      "gateway_bye_initial_send_failed": false,
+      "gateway_logged_closed_peer": true,
+      "gateway_hangup_passed": true,
+      "case_cleanup_errors": []
+    },
+    {
+      "schema": "bridgefu.connect-ivr.v1",
+      "tested_at_utc": "2026-12-04T02:13:00.019452+00:00",
+      "mode": "rfc4733",
+      "hangup_origin": "connect",
+      "hangup_timeout_seconds": 20,
+      "expected_digit_count": 16,
+      "passed": false,
+      "ivr_recognition_passed": true,
+      "hangup_passed": false,
+      "ice_servers_empty": true,
+      "relay_only": true,
+      "runtime_source_revision": "e64dd4f06654a4be4a0a1c7671a0c542b1312460",
+      "runtime_rvoip_version": "0.5.2",
+      "sip_allow_tls_contact_on_sips": true,
+      "sip_tls_proxy_policy_count": 0,
+      "runtime_build_kind": "unreleased_direct_tls_contact_configuration",
+      "runtime_base_revision": null,
+      "runtime_patch_archive_sha256": null,
+      "dtmf_transport_configured": "participant",
+      "firewall_scope": "Connect UDP media sockets; SIP and HTTPS/WSS control remain available",
+      "runtime_version": "bridgefu 0.9.3",
+      "runtime_binary_sha256": "85f172a0346951ac6e44ca465ee3d573b2a48f1e99ef2e45ffb246bc578c5b1d",
+      "sockets_before_call": 0,
+      "sockets_during_call": 1,
+      "ivr": {
+        "flow_finished": true,
+        "stored_input_present": true,
+        "stored_digit_count": 16,
+        "exact_sequence_match": true,
+        "ivr_branch": "match",
+        "negative_control": false,
+        "no_input_control": false,
+        "passed": true
+      },
+      "source_peer": {
+        "hangup_observation_elapsed_ms": 20002,
+        "hangup_origin": "connect",
+        "hangup_timeout_seconds": 20,
+        "probe": {
+          "digits_sent": 17,
+          "mode": "rfc4733",
+          "recognition_proven_by_sender": false,
+          "trigger_observed": true
+        },
+        "probe_completed": true,
+        "redacted": true,
+        "scenario": "connect-ivr-dtmf",
+        "schema_version": 1,
+        "sip_call_ended": false,
+        "source_received_bye_from_vapi": false,
+        "source_sent_bye_to_vapi": false,
+        "timeout_cleanup_bye_completed": true
+      },
+      "gateway_cleanup": {
+        "active_calls": 0,
+        "reserved_calls": 0,
+        "unreleased_assignments": 0
+      },
+      "sockets_after_call": 0,
+      "service_still_running_during_cleanup_assertion": true,
+      "contact_disconnected": true,
+      "firewall": {
+        "accepted": 1106,
+        "rejected": 0
+      },
+      "relay_selected": true,
+      "gateway_bye": {
+        "initial_send_attempted": true,
+        "success_response_received": true,
+        "initial_send_failed": false
+      },
+      "gateway_logged_outbound_bye": true,
+      "gateway_bye_initial_send_failed": false,
+      "gateway_logged_closed_peer": true,
+      "gateway_hangup_passed": true,
+      "case_cleanup_errors": []
+    }
+  ],
+  "independent_controls": [
+    {
+      "case": "raw-python",
+      "description": "Independent Python UDP caller and TLS transfer target",
+      "caller": {
+        "answered": true,
+        "source_received_valid_bye": false,
+        "source_sent_bye_200": false,
+        "passed": false,
+        "redacted": true
+      },
+      "target_bye": {
+        "sent": true,
+        "acknowledged_200": true,
+        "request_uri_matches_contact": true,
+        "request_uri_scheme": "sips",
+        "via_transport": "SIP/2.0/TLS"
+      },
+      "caller_cleanup_bye_acknowledged_200": true
+    },
+    {
+      "case": "raw-high-cseq",
+      "description": "Independent target BYE CSeq equals incoming INVITE CSeq plus one",
+      "caller": {
+        "answered": true,
+        "source_received_valid_bye": false,
+        "source_sent_bye_200": false,
+        "passed": false,
+        "redacted": true
+      },
+      "target_bye": {
+        "sent": true,
+        "acknowledged_200": true,
+        "request_uri_matches_contact": true,
+        "request_uri_scheme": "sips",
+        "via_transport": "SIP/2.0/TLS"
+      },
+      "caller_cleanup_bye_acknowledged_200": true
+    },
+    {
+      "case": "raw-sip-target",
+      "description": "Diagnostic SIP Request-URI over the same TLS connection",
+      "caller": {
+        "answered": true,
+        "source_received_valid_bye": false,
+        "source_sent_bye_200": false,
+        "passed": false,
+        "redacted": true
+      },
+      "target_bye": {
+        "sent": true,
+        "acknowledged_200": true,
+        "request_uri_matches_contact": false,
+        "request_uri_scheme": "sip",
+        "via_transport": "SIP/2.0/TLS"
+      },
+      "caller_cleanup_bye_acknowledged_200": true
+    },
+    {
+      "case": "untransferred-endcall",
+      "description": "Same caller; ordinary Vapi endCall without transfer",
+      "caller": {
+        "answered": true,
+        "source_received_valid_bye": true,
+        "source_sent_bye_200": true,
+        "passed": true,
+        "redacted": true
+      }
+    },
+    {
+      "case": "separate-python-raw",
+      "description": "Independent caller on a separate host and public address",
+      "caller": {
+        "answered": true,
+        "source_received_valid_bye": false,
+        "source_sent_bye_200": false,
+        "passed": false,
+        "redacted": true
+      },
+      "target_bye": {
+        "sent": true,
+        "acknowledged_200": true,
+        "request_uri_matches_contact": true,
+        "request_uri_scheme": "sips",
+        "via_transport": "SIP/2.0/TLS"
+      },
+      "caller_cleanup_bye_acknowledged_200": true
+    },
+    {
+      "case": "raw-normal-reason",
+      "description": "Independent target BYE includes Q.850 normal-clearing Reason",
+      "caller": {
+        "answered": true,
+        "source_received_valid_bye": false,
+        "source_sent_bye_200": false,
+        "passed": false,
+        "redacted": true
+      },
+      "target_bye": {
+        "sent": true,
+        "acknowledged_200": true,
+        "request_uri_matches_contact": true,
+        "request_uri_scheme": "sips",
+        "via_transport": "SIP/2.0/TLS"
+      },
+      "caller_cleanup_bye_acknowledged_200": true
+    }
+  ],
+  "network_observations": {
+    "configured_signaling_source_rejected_packets": 0,
+    "caller_port_rejected_packets": 0,
+    "scope": "Collected VPC flow-log windows only; separate-host logging began during that control. Host captures and the passing untransferred call provide additional evidence."
+  },
+  "earlier_timed_out_caller_cleanup": {
+    "cleanup_needed": true,
+    "completed": true,
+    "redacted": true
+  },
+  "local_checks": {
+    "python_tests_passed": 20,
+    "rvoip_real_tls_tests_passed": 10,
+    "live_fixture_rebuild_passed": true
+  },
+  "cleanup": {
+    "stacks_deleted": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "AWS::Connect::Instance_gone": [
+      true
+    ],
+    "AWS::S3::Bucket_gone": [
+      true
+    ],
+    "AWS::IAM::Role_gone": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "AWS::IAM::InstanceProfile_gone": [
+      true,
+      true
+    ],
+    "AWS::Lambda::Function_gone": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "AWS::DynamoDB::Table_gone": [
+      true
+    ],
+    "AWS::ApiGatewayV2::Api_gone": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "secrets_deleted": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "log_groups_deleted": [
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "all_test_instances_terminated": [
+      true,
+      true
+    ],
+    "volumes_deleted": [
+      true,
+      true
+    ],
+    "public_address_released": true,
+    "test_dns_records_deleted": true,
+    "vapi_assistants_deleted": [
+      true,
+      true
+    ],
+    "vapi_sip_entries_deleted": [
+      true,
+      true
+    ],
+    "vapi_call_content_cleared": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "flow_logs_deleted": [
+      true,
+      true
+    ],
+    "passed": true,
+    "counts": {
+      "stacks": 8,
+      "vapi_calls": 9,
+      "vapi_assistants": 2,
+      "connect_instances": 1
+    }
+  },
+  "local_process_cleanup": {
+    "local_bridgefu_processes": 0,
+    "local_sip_fixture_processes": 0
+  }
+}

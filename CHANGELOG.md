@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased — Connect IVR DTMF, rvoip 0.5.2, and gateway BYE
+
+- Fix Connect IVR keypad delivery by forwarding received SIP DTMF events through
+  the Connect participant API. Transport, endpoint, pacing, and timeouts remain
+  customer configurable. Live tests verified the exact 16-digit IVR input,
+  including leading zeros and repeated digits; hearing tones alone was not a pass.
+- Upgrade the runtime to checksummed crates.io `=0.5.2` rvoip packages. The
+  independent Vapi SIP test caller remains on `=0.5.1`. This does not publish a
+  new rvoip release or change the published Bridgefu 0.9.3 tag.
+- Fix gateway BYE delivery for the tested direct SIPS Contact/no Record-Route
+  shape by exposing the opt-in `allow_tls_contact_on_sips` setting. Expose
+  separate configurable TLS proxy-flow policies for Record-Route deployments.
+  These options already exist upstream; the production integration fix is in
+  Bridgefu. Neither option disables certificate verification.
+- **Still open: Vapi caller BYE propagation (SIP-289).** Connect hangup closes
+  WebRTC, releases gateway resources, and receives 200 OK from Vapi for
+  Bridgefu's BYE, but the original caller receives no BYE in the tested native-SIP
+  `dial` transfer path. Independent Python endpoints reproduce the failure.
+  Full Connect-originated caller teardown is not fixed or qualified by these
+  changes. Caller-originated teardown passed.
+- See [upcoming release notes](docs/release-next.md) for configuration changes,
+  exact test provenance, cleanup evidence, and the separately tracked open issue.
+
 ## 0.9.3 — 2026-11-25
 
 - Replace the rvoip Git revision with exact crates.io `=0.5.1` dependencies.
