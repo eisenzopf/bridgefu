@@ -1,5 +1,14 @@
 # Connect hangup investigation — December 3, 2026
 
+## Current outcome
+
+**The gateway defect is fixed in the unreleased candidate; complete
+Connect-originated caller teardown still fails.** Bridgefu closes WebRTC and
+receives 200 OK for its BYE from Vapi, but the original caller receives no BYE.
+The follow-up below isolates that remaining failure to the tested Vapi
+native-SIP `dial` transfer path. It does not identify the internal provider
+implementation defect, and it does not demonstrate a new rvoip BYE defect.
+
 ## What the version comparison established
 
 Upgrading Bridgefu to rvoip 0.5.2 alone did **not** fix the observed BYE failure.
@@ -70,15 +79,65 @@ The test fixture originally relied on outbound UDP connection tracking for
 caller signaling. We added explicit inbound SIP access only from the configured
 signaling CIDRs, with a customer-configurable caller port. That correction did
 **not** resolve the missing caller BYE. The final private host capture contained
-SIP setup traffic but no BYE. This establishes that the synthetic caller did not
-observe delivery during the test; it does not locate the failure inside the
-provider or network, and does not demonstrate an rvoip receive defect.
+SIP setup traffic but no BYE. This first investigation established that the
+synthetic caller did not observe delivery. The independent controls below
+narrow the remaining failure further.
 
 The original full-case assertions remain strict: the Connect-originated cases
 still report `hangup_passed: false` and `passed: false` when caller BYE is absent.
 The separate `gateway_hangup_passed` field records the requested gateway
 boundary. Do not interpret a successful gateway response as full caller teardown.
 The [redacted JSON](hangup-results.json) preserves both outcomes and the controls.
+
+## Caller-path isolation follow-up
+
+The new sandbox built the committed runtime
+`e64dd4f06654a4be4a0a1c7671a0c542b1312460`, using crates.io rvoip 0.5.2.
+Its binary SHA-256 was
+`85f172a0346951ac6e44ca465ee3d573b2a48f1e99ef2e45ffb246bc578c5b1d`.
+The runtime remained unchanged throughout these tests. These are candidate
+results, not results for the published 0.9.3 binary.
+
+| Follow-up case | Result |
+| --- | --- |
+| Full Connect-originated hangup, 60-second caller observation | Exact 16-digit IVR recognition, WebRTC closure, released capacity, and gateway BYE/200 passed. No caller BYE; full case failed. |
+| Independent Python UDP caller and minimal Python TLS transfer target | Target sent BYE to the supplied Contact on the original TLS connection; Vapi replied 200. Caller received no BYE. Neither endpoint used Bridgefu or rvoip. |
+| Independent target with a larger BYE CSeq | Same failure; changing the sequence number did not fix it. |
+| Diagnostic SIP Request-URI over the same TLS connection | Same failure. This was an isolation experiment, not a proposed configuration change. |
+| Same caller with ordinary Vapi `endCall`, without transfer | Passed: caller received valid BYE and returned 200; call record reported `assistant-ended-call`. |
+| Independent caller on a separate host and public address | Same transferred-call failure; sharing a host with the target did not explain it. |
+| Independent target with a normal-clearing `Reason` header | Same failure despite target BYE/200. |
+| Final full caller-originated IVR/hangup case | Passed: exact IVR recognition and complete Connect/WebRTC/resource teardown. |
+| Final full Connect-originated case with fixture cleanup correction | Remote caller-hangup assertion still failed; the fixture then sent its own BYE and received 200, cleaning up the caller leg. |
+
+Host captures showed no inbound caller BYE in the failing transfer controls.
+Collected VPC flow logs showed no rejected packets from configured signaling
+sources or on the caller SIP port. Flow-log coverage is bounded: logging on the
+separate caller interface began during that control. The successful
+untransferred call independently demonstrates that this caller can receive and
+acknowledge a remote BYE.
+
+Vapi's [blind-transfer documentation](https://docs.vapi.ai/tools/transfer-call/blind-transfer)
+describes the `dial` connection as lasting until either side hangs up. The
+remaining observation differs from that expected lifecycle. Provider-side
+transfer/SBC logs are needed to determine why an acknowledged target BYE does
+not end the original caller dialog in this tested path. A successful target
+response or Vapi call-record status alone cannot prove caller SIP teardown.
+The evidence does not justify changing rvoip's BYE implementation or adding
+provider-specific header workarounds to Bridgefu.
+
+The [follow-up JSON](caller-hangup-results.json) records the full reports and
+redacted control assertions. The three full IVR cases use the runbook below.
+The independent Python endpoint controls were diagnostic probes, not a new
+supported recipe; their raw signaling remained on the disposable hosts.
+
+The fixture now allows `--hangup-timeout-seconds 60` and explicitly sends a
+cleanup BYE after a failed remote-hangup observation. Cleanup is reported
+separately and cannot convert a failed assertion into a pass. Temporary
+credentials use scoped Secrets Manager entries; complete gateway journals are
+analyzed on the test host, and only redacted assertions leave it.
+
+## Repeat the full test
 
 Repeat the [IVR and hangup runbook](DTMF.md), using the
 [SIP-header recipe](../sip-headers/README.md). All comparison cases use
@@ -113,9 +172,14 @@ schema checks, Clippy with warnings denied, and six qualification/source checks
 passed all seven proxy-flow tests and all three direct-contact tests, including
 the expanded SIPS Contact matrix. These are distinct from the live caller limit.
 
+The caller-isolation follow-up passed 20 Python tests, CloudFormation lint,
+Python/Rust formatting, and the live caller-fixture rebuild. It reran all ten
+upstream real-TLS tests successfully. The additional Python test checks that
+credential-bearing journal input exports only fixed, redacted assertion fields.
+
 ## Cleanup
 
-The independent audit passed after all six disposable stacks were deleted.
+The initial investigation's independent audit passed after all six disposable stacks were deleted.
 It confirmed removal of the Connect instance, gateway and disk, public address,
 DNS records, artifact bucket, functions, APIs, table, roles, instance profile,
 managed log groups, and test secrets. Both Vapi assistants and temporary SIP
@@ -124,3 +188,15 @@ operational call metadata may remain in Vapi. No local test servers or build
 jobs remain; terminating the owned gateway also removed its capture process.
 Raw packet data and identifiers remain only in private local evidence, not in
 this repository. The JSON includes the complete redacted audit.
+
+The caller-isolation follow-up also passed its independent audit: all eight
+stacks were removed, both test hosts terminated, both disks deleted, and the
+Connect instance, artifact bucket, DNS/public address, roles/profiles,
+functions/APIs/table, log groups, flow logs, and test secrets were removed or
+scheduled for secret deletion. Both Vapi assistants and SIP entries were
+deleted, and all nine test calls had their content cleared. Historical call
+metadata may remain in Vapi. No local Bridgefu or SIP fixture process remains.
+The timed-out caller legs were explicitly ended, including the earlier case
+that preceded the fixture cleanup correction. Host-local raw captures were
+removed with their hosts; only redacted signaling summaries were exported in
+this follow-up. See the audit in [the follow-up JSON](caller-hangup-results.json).

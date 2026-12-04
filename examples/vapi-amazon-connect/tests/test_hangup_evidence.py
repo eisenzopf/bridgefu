@@ -1,9 +1,31 @@
 import json
 import unittest
-from hangup_evidence import bye_evidence
+from hangup_evidence import bye_evidence, call_evidence
 
 
 class HangupEvidence(unittest.TestCase):
+    def test_export_contains_only_assertions_not_raw_signaling(self):
+        secret = "synthetic-credential-must-never-leave-host"
+        journal = "\n".join(
+            [
+                self.event(status="200 OK", credential=secret),
+                json.dumps(
+                    {"fields": {"local_candidate_type": "relay"}}, separators=(",", ":")
+                ),
+                "peer connection state changed: closed",
+                "Authorization: " + secret,
+            ]
+        )
+        evidence = call_evidence(journal)
+        self.assertTrue(evidence["gateway_bye"]["success_response_received"])
+        self.assertTrue(evidence["relay_selected"])
+        self.assertTrue(evidence["gateway_logged_closed_peer"])
+        self.assertNotIn(secret, json.dumps(evidence))
+        self.assertEqual(
+            set(evidence),
+            {"gateway_bye", "relay_selected", "gateway_logged_closed_peer", "redacted"},
+        )
+
     def event(self, method="BYE", side="client", **fields):
         return json.dumps(
             {

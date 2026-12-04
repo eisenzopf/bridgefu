@@ -3,6 +3,18 @@
 import json
 
 
+def call_evidence(journal):
+    """Export assertions only; raw signaling and identifiers remain on the host."""
+    return {
+        "gateway_bye": bye_evidence(journal),
+        "relay_selected": 'local_candidate_type="relay"' in journal
+        or '"local_candidate_type":"relay"' in journal,
+        "gateway_logged_closed_peer": "peer connection state changed: closed"
+        in journal.lower(),
+        "redacted": True,
+    }
+
+
 def bye_evidence(journal):
     attempted, accepted, failed = False, False, False
     for line in journal.splitlines():

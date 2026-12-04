@@ -11,7 +11,7 @@ successfully sending digits does not pass this test.
 Read the [December 3 results](DTMF-RESULTS.md) before choosing a build: published
 0.9.3 fails the IVR check. The participant-API fix is currently unreleased, and
 the [hangup follow-up](HANGUP-RESULTS.md) distinguishes successful gateway BYE
-from the still-unverified caller-chain teardown.
+from the failing caller-chain teardown.
 
 ## 1. Create the disposable environment
 
@@ -95,6 +95,15 @@ RFC 4733, the SIP adapter sets the event duration; `--gap-ms` spaces sends.
 The sender waits until the isolated contact enters the IVR collection step.
 It sends the sequence once. There is no retry that could conceal lost digits.
 
+For a Connect-hangup investigation, add `--hangup-timeout-seconds 60` to observe
+the caller for longer than the default 20 seconds. The caller report records
+the configured deadline and elapsed observation time. This does not relax the
+pass criteria: the caller must still receive BYE and its SIP session must end.
+If remote hangup times out, the fixture records that failure first, then sends
+its own BYE to clean up the disposable caller leg. The separate
+`timeout_cleanup_bye_completed` field records that cleanup. It cannot satisfy
+the remote-hangup assertion or turn the failed case into a pass.
+
 ## 4. Read the independent results
 
 The command prints a redacted JSON report and exits zero only when all required
@@ -115,7 +124,8 @@ restore the test environment.
   requires the gateway's BYE client transaction to receive a successful SIP
   response and an inbound BYE at the source through Vapi. An initial send attempt
   alone does not prove delivery. The runner enables the YAML logging filter
-  that Bridgefu actually uses and retains the complete private gateway journal.
+  that Bridgefu actually uses. It analyzes the complete gateway journal on the
+  test host and exports only the resulting assertions.
 
 For a provider that requires reuse of its incoming TLS connection, see
 [direct-contact and proxy hangup configuration](../../../docs/sip-proxy-hangup.md).
@@ -139,8 +149,13 @@ The report also identifies the runtime revision and binary hash and records
 relay selection and firewall counters. Read each assertion independently; an
 IVR failure does not automatically mean hangup failed.
 
+Temporary caller credentials and the gateway environment are delivered through
+Secrets Manager, scoped to the disposable host. They are not placed in S3
+artifacts. Raw SIP logs stay on that host and disappear when it is deleted.
+Create a fresh sandbox if an older state file lacks the two secret outputs.
+
 Private per-case directories hold captured attributes, call records, contact
-details, SIP credentials, and logs. Share only reviewed redacted reports, never
+details, and local SIP credentials. Share only reviewed redacted reports, never
 the complete directory. Preserve each report before repeating a case, because
 its convenience filename is reused.
 

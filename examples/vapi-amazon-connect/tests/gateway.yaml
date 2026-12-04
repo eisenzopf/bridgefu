@@ -11,6 +11,12 @@ Parameters:
   SignalingCidr2: {Type: String}
   CallerSipPort: {Type: Number, Default: 5076, MinValue: 1024, MaxValue: 65535}
 Resources:
+  CallerCredentials:
+    Type: AWS::SecretsManager::Secret
+    Properties: {Description: Temporary synthetic SIP caller credentials, SecretString: '{}'}
+  GatewayEnvironment:
+    Type: AWS::SecretsManager::Secret
+    Properties: {Description: Temporary gateway service environment, SecretString: 'pending'}
   Artifacts:
     Type: AWS::S3::Bucket
     Properties:
@@ -68,7 +74,7 @@ Resources:
             Version: '2012-10-17'
             Statement:
               - {Effect: Allow, Action: 's3:GetObject', Resource: !Sub '${Artifacts.Arn}/*'}
-              - {Effect: Allow, Action: 's3:PutObject', Resource: !Sub '${Artifacts.Arn}/private-evidence/*'}
+              - {Effect: Allow, Action: 'secretsmanager:GetSecretValue', Resource: [!Ref CallerCredentials, !Ref GatewayEnvironment]}
               - {Effect: Allow, Action: 'connect:StartWebRTCContact', Resource: !Sub '${ConnectInstanceArn}/contact-flow/*'}
               - {Effect: Allow, Action: 'connect:StopContact', Resource: !Sub '${ConnectInstanceArn}/contact/*'}
               - {Effect: Allow, Action: ['route53:ChangeResourceRecordSets'], Resource: !Sub 'arn:aws:route53:::hostedzone/${HostedZoneId}'}
@@ -122,6 +128,8 @@ Resources:
     Type: AWS::Route53::RecordSet
     Properties: {HostedZoneId: !Ref HostedZoneId, Name: !Ref SipHostname, Type: A, TTL: '60', ResourceRecords: [!Ref Address]}
 Outputs:
+  CallerCredentialSecretArn: {Value: !Ref CallerCredentials}
+  GatewayEnvironmentSecretArn: {Value: !Ref GatewayEnvironment}
   InstanceId: {Value: !Ref Host}
   PublicIp: {Value: !Ref Address}
   ArtifactBucket: {Value: !Ref Artifacts}

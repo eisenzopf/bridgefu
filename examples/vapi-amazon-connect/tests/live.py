@@ -72,6 +72,28 @@ def upload(s, local, key):
     session(s).client("s3").upload_file(str(local), s["artifact_bucket"], key)
 
 
+def store_test_secret(s, output, value):
+    """Keep temporary credentials out of artifact archives and command text."""
+    arn = s["gateway_outputs"][output]
+    session(s).client("secretsmanager").put_secret_value(
+        SecretId=arn, SecretString=value
+    )
+    return arn
+
+
+def secret_to_file_command(arn, target):
+    code = (
+        "import boto3,os; os.umask(0o077); "
+        "value=boto3.client('secretsmanager',region_name="
+        + repr(arn.split(":")[3])
+        + ").get_secret_value(SecretId="
+        + repr(arn)
+        + ')["SecretString"]; '
+        "open(" + repr(target) + ", 'w').write(value)"
+    )
+    return "python3 -c " + shlex.quote(code) + "\n"
+
+
 def download_command(s, key, target):
     code = (
         "import boto3; boto3.client('s3').download_file("
@@ -324,8 +346,10 @@ def install(s, st, p):
     )
     with tarfile.open(p / "config.tar.gz", "w:gz") as t:
         t.add(work / "bridgefu.yaml", arcname="bridgefu.yaml")
-        t.add(work / "env", arcname="env")
         t.add(out / "recipe", arcname="recipe")
+    env_arn = store_test_secret(
+        s, "GatewayEnvironmentSecretArn", (work / "env").read_text()
+    )
     upload(s, p / "config.tar.gz", "config.tar.gz")
     command(
         s,
@@ -334,6 +358,9 @@ def install(s, st, p):
 set -eu
 mkdir -p /etc/bridgefu
 tar -xzf /tmp/config.tar.gz -C /etc/bridgefu
+"""
+        + secret_to_file_command(env_arn, "/etc/bridgefu/env")
+        + """
 chmod 600 /etc/bridgefu/env
 set -a
 . /etc/bridgefu/env

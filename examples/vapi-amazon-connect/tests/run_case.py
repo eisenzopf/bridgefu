@@ -10,7 +10,18 @@ import sys
 import time
 import urllib.request
 import urllib.parse
-from live import ROOT, command, download_command, install, save, session, upload, vapi
+from live import (
+    ROOT,
+    command,
+    download_command,
+    install,
+    save,
+    session,
+    upload,
+    vapi,
+    store_test_secret,
+    secret_to_file_command,
+)
 
 
 def run(a):
@@ -83,10 +94,12 @@ def run(a):
         print(a.mode + ": agent ready; starting synthetic SIP call", flush=True)
         auth = case / "sip-auth.json"
         save(auth, st["test"]["auth"])
-        upload(s, auth, "sip-auth.json")
+        auth_arn = store_test_secret(
+            s, "CallerCredentialSecretArn", json.dumps(st["test"]["auth"])
+        )
         remote = "/opt/bridgefu-test/result-" + a.mode + ".json"
         script = (
-            download_command(s, "sip-auth.json", "/opt/bridgefu-test/auth.json")
+            secret_to_file_command(auth_arn, "/opt/bridgefu-test/auth.json")
             + "\nchmod 600 /opt/bridgefu-test/auth.json\n"
         )
         script += "rm -f " + shlex.quote(remote) + "\n"
