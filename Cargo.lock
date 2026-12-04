@@ -4802,9 +4802,9 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "rvoip-amazon-connect"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "594b0aca74c51bc331bd6de6b5c86c7ad85492666960344dfa77e7918737be80"
+checksum = "15bf1a6cd96fa68230636eda5aa5f8424f0b06e1721621a3ea68ce2e66e109b9"
 dependencies = [
  "async-trait",
  "aws-config",
@@ -4839,9 +4839,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-audio-send-queue"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e8dc395f1e009b34ef9b130d58fc433f7e831accd076ab1ba3d8575adc4091ca"
+checksum = "a20ff494c7de8dc265e18266f19e41fb7b117aa050b92c48d3328e1f23e29fc2"
 dependencies = [
  "thiserror 2.0.20",
  "tokio",
@@ -4849,9 +4849,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-auth-core"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fcbc3b6c53cda97966bf383abfd75a5bce1efb4f55192245b5ece9a65184fd44"
+checksum = "772038ae361c987e26b55004bc7ffdb4a6719f2f1b7b60463cfda1c71b7cdea5"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4882,9 +4882,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-codec-core"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "226f6c750d058b3f9b00269e0395950353a69e06e0eddb8c34ca53845d7170bc"
+checksum = "9fae29518dabd7251c769e6934d1041ad963b124becf6a9634309c5016c9bcdc"
 dependencies = [
  "opus",
  "thiserror 2.0.20",
@@ -4894,9 +4894,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-core"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b42e8eb9b5280b0b06fba6c06be202f85ab8da51eb7158e5e3217e053bb2528"
+checksum = "0b51b29ec7a83ef0d8dfebf944671b09b5e1a6d63406ed3d47032a42bd622a99"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -4921,9 +4921,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-core-traits"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4d2c60e194a38e4e66458202464282681990e0652e080be426ea1e04ca47006a"
+checksum = "8f55093b08a39090ca306106399cd42b98148c889d1f6b00a086e14c0ec954a8"
 dependencies = [
  "async-trait",
  "bytes",
@@ -4939,9 +4939,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-ice-core"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eda93b15491d5176a9d6e0faf19900424d5373d2fe482c6f752cbd9f88afad44"
+checksum = "778072083476cff89bf2dcd1fe26348b8958106dcd183ca78806f28c90bfcea5"
 dependencies = [
  "hmac 0.13.0",
  "rand 0.10.4",
@@ -4952,9 +4952,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-infra-common"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "786c27866565dbf7ff1aae2320d5ab82a75a1cfe2c3cc739c57df16c94cca02c"
+checksum = "2c50650c11d797a2b668c6878d47a33f3f46794c9550e9d3fec99c46360c32ae"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -4975,9 +4975,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-media-core"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "13e04909063313d3f4c91d737dd941e22a7a80be7018cf43da369d25cf8c7d19"
+checksum = "e901597977a816093cfe9f078225568a51e5ac6b0cc1d5e2d5af5efccf77f51c"
 dependencies = [
  "anyhow",
  "apodize",
@@ -5007,9 +5007,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-moq"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3307e655c01af0e4c0c6535aa102299f49299cd2558fae2f12e244897d249f13"
+checksum = "193183f8c51d13aa0bd96c132205bbd84bb3bd7d78a58ae33854ad1473c508ca"
 dependencies = [
  "async-trait",
  "bytes",
@@ -5035,9 +5035,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-moq-native"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "602c88279530c39bd77cbac95aad9e52d01d6ce49f259f30d51059e1ce46c691"
+checksum = "ac539ab56b61e4304a19606c98974ccc701273266f54e3fddb11f8acd6f1539f"
 dependencies = [
  "anyhow",
  "clap",
@@ -5062,9 +5062,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-moq-relay"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a6a9599050bcd269c2e8670302ec2d7017f1c37695369f361a8c800431c9a614"
+checksum = "cf08eea908b9ffe87051d9db97a82505f53bdf1c6655b965aa65014951064468"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5086,9 +5086,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-moq-transport"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a942b75d129a6c984df9f91ea1d31bcb9f3fe0bdb6e64a422dbb6018315c671f"
+checksum = "0b488f7d2a143fc1abd0da70a866484ac58a68bebd96a12d1fe32f12338cb63d"
 dependencies = [
  "bytes",
  "futures",
@@ -5106,9 +5106,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-quic"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95087af21237ad7cceb1eeb91287e1f82b944d3b509f8aa25fdfaf46a5692036"
+checksum = "16bbb4ff0b8c3c5d0810ade5ad63a2f17a388ec3e0a3d15db6988cc47b422d8a"
 dependencies = [
  "async-trait",
  "bytes",
@@ -5132,9 +5132,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-redis"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e3290327154c7e9ab42346aa21e04bed753c582624c340d895ae96b79f4bf06"
+checksum = "effd96676ba5d6ff15543f8c0bfa9065eb44462142b94e9bbbcc254c19a6689d"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5150,9 +5150,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-rtc"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22a4bf57d370df6d3d231843dafda1f7c8eb2219c7e6efa63803aa89ddb46826"
+checksum = "540d720281b59cf6b726da89bf8f66ef78003eee4bfd19cc4ba04dc4f38e38d2"
 dependencies = [
  "bytes",
  "hex",
@@ -5186,9 +5186,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-rtp-core"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "264bca63ea57535b917ec596d1356925f2b3d2246abecb1ac0fd21bebd0a3f53"
+checksum = "89e19a08cf4eec328f91a656480df8e3ec0da057fd7ebb41076605ed27138452"
 dependencies = [
  "aes 0.9.4",
  "aes-gcm",
@@ -5225,9 +5225,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-sip"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec0cd3ff90edb81555ef70a22910bcc347c818bff2cbec5130a7bde4a07bfaab"
+checksum = "c08ea2cdada1d225828d2aef0fffb34f6fe24b6c36b2e6acc35d78fa2d0bbb45"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -5271,9 +5271,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-sip-core"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "446504fd7978531a847075def1f1dd51d205a1feb1be5b914fd4dff000c54bfa"
+checksum = "eca5a25948cb19f2f393db06ceb1a581905953ab7d4e107f0b41185bc8336d86"
 dependencies = [
  "base64 0.23.1",
  "bytes",
@@ -5291,9 +5291,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-sip-dialog"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0fa970b741b69d28c99a00156f45a80faa6d68e972c820b962e187e7f370f0f8"
+checksum = "23ec0dfd2cbc4d668669fb04d9b2e0da10861cd13a64976cb212cd5fb9a4a400"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -5318,9 +5318,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-sip-proxy"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "abdc12a9a61fbb8ac44e64fc1374d381ab66c090fe4281d79f51b8b651c956c0"
+checksum = "db457e789816725e5c1f202e0564ebdf80028e6344daa8d011c518dd5a574aec"
 dependencies = [
  "async-trait",
  "dashmap",
@@ -5336,9 +5336,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-sip-registrar"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a9ea3be5ba47ad493f82deaebd791bf7d16a29e0a6f5748e3a7527241414c3b"
+checksum = "03b60a27218c2cb0cb9cfea362d18247972326391b8ad01d37b3d47b961dabe8"
 dependencies = [
  "async-trait",
  "chrono",
@@ -5359,9 +5359,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-sip-transport"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d42653009eb8530603ca15703ee4e846d071f36460aa0135cb41d4f399b1f352"
+checksum = "c45de78706b94fcce2381664eee27e99bbe27094f8af6410bbd59f1540b61dec"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -5388,9 +5388,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-uctp"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec4590086328cb441d04f89931d6ffcde4306bb320c05b852bd2ac7470faa751"
+checksum = "8069a3b266ef85865b8feb0045a5d6af04693442153f34d8dd3e061c015dd845"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -5418,9 +5418,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-vcon"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1edc0c7f9c164585c56ffb416e9b3ef500e0b46926c3b3be348f3be54ae3fcde"
+checksum = "ec49ccf2cb683885a8f37192f0db38ee6d5ddbcc62a762d405e6f7a687cdfb65"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -5439,9 +5439,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-webrtc"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "83b5fdf482cca48364f81f0dd2b7651a4b8e1825e5294f1ec16ecf0db26b7adf"
+checksum = "ff880ee7782bb69a510b5726af94c000c7159c3c9b8af4950d4cfcf5d05ed961"
 dependencies = [
  "async-trait",
  "axum 0.8.9",
@@ -5480,9 +5480,9 @@ dependencies = [
 
 [[package]]
 name = "rvoip-webrtc-stack"
-version = "0.5.1"
+version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "37ed64e78c2f900eceeefa481438f38ebb26a28740ab5631057621a4f792bc96"
+checksum = "d85de8c7684f8b09f26da184ab3c0897ecd65d49dba2edd24d85ba01f3024d0a"
 dependencies = [
  "async-trait",
  "bytes",
