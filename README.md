@@ -92,7 +92,8 @@ what actually passed.
 
 | Recipe or scenario | What was tested | Repeat the test | Recorded results |
 | --- | --- | --- | --- |
-| [Connect IVR digits and hangup](docs/connect-dtmf.md) | Full 16-digit input, deliberate mismatch, and both hangup origins under restricted Connect UDP egress with `ice_servers: []`. Released 0.9.3 failed IVR input; the unreleased participant-API fix passed. WebRTC closed in both directions; Connect-originated SIP BYE still failed. | [Step-by-step IVR test](examples/vapi-amazon-connect/tests/DTMF.md) | [December 3 findings and limits](examples/vapi-amazon-connect/tests/DTMF-RESULTS.md) · [JSON](examples/vapi-amazon-connect/tests/dtmf-results.json) |
+| [Connect IVR digits and hangup](docs/connect-dtmf.md) | Full 16-digit input, deliberate mismatch, and both hangup origins under restricted Connect UDP egress with `ice_servers: []`. Released 0.9.3 failed IVR input; the unreleased participant-API fix passed. WebRTC closed in both directions; The initial Connect-originated SIP BYE failed; see the follow-up below. | [Step-by-step IVR test](examples/vapi-amazon-connect/tests/DTMF.md) | [December 3 findings and limits](examples/vapi-amazon-connect/tests/DTMF-RESULTS.md) · [JSON](examples/vapi-amazon-connect/tests/dtmf-results.json) |
+| [Connect-initiated gateway hangup](docs/sip-proxy-hangup.md) | Unreleased direct-TLS option: WebRTC closure, released capacity, and BYE acknowledged by Vapi; disabling it on the same binary reproduced failure. Full caller-chain teardown remains unqualified because the synthetic caller saw no BYE. | [IVR/hangup steps and control](examples/vapi-amazon-connect/tests/DTMF.md) | [Follow-up findings and limits](examples/vapi-amazon-connect/tests/HANGUP-RESULTS.md) · [JSON](examples/vapi-amazon-connect/tests/hangup-results.json) |
 | [Vapi → Connect: SIP headers](examples/vapi-amazon-connect/sip-headers/README.md) | Live calls with exact header-to-contact attribute mapping and audio both ways; Connect UDP relay with `auto` and `join_ack`, direct media blocked, and `ice_servers: []`. | [Live environment setup](examples/vapi-amazon-connect/tests/E2E.md) → [restricted-egress steps](examples/vapi-amazon-connect/tests/TURN.md) | [November 25 live results](examples/vapi-amazon-connect/tests/TURN.md#recorded-qualification-november-25-2026--merged-main) · [JSON](examples/vapi-amazon-connect/tests/turn-results.json) |
 | [Vapi → Connect: optional correlation ID](examples/vapi-amazon-connect/correlation-id/README.md) | Live context storage and Lambda lookup, exact attributes, two-way audio, missing/expired lookup-token checks, and `auto` relay with direct media blocked and `ice_servers: []`. | [Live environment setup](examples/vapi-amazon-connect/tests/E2E.md) → [correlation-ID relay test](examples/vapi-amazon-connect/tests/TURN.md) | [November 25 live results](examples/vapi-amazon-connect/tests/turn-results.json) |
 | [Connect TURN negative control](docs/connect-turn.md) | Disabling the relay makes the call fail with actual firewall rejects and no relay allocation. This checks that the successful calls depended on TURN. | [Three-case TURN test](examples/vapi-amazon-connect/tests/TURN.md#3-run-the-three-cases-sequentially) | [November 25 live results](examples/vapi-amazon-connect/tests/turn-results.json) |
@@ -114,8 +115,8 @@ switch and [qualification scope](docs/qualification.md) for older evidence and l
 
 ## Local development
 
-Bridgefu 0.9.3 pins every rvoip component to published `0.5.1` crates from
-crates.io. `Cargo.lock` records exact package checksums, and CI rejects Git or
+Published Bridgefu 0.9.3 pins rvoip to `0.5.1`; this unreleased development
+branch uses `0.5.2`. Both use checksummed packages from crates.io. `Cargo.lock` records exact package checksums, and CI rejects Git or
 local-path dependencies. No sibling checkout is needed. See
 [Connect TURN setup and validation](docs/connect-turn.md).
 

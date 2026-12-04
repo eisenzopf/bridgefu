@@ -92,6 +92,8 @@ def run(a):
         script += "rm -f " + shlex.quote(remote) + "\n"
         args = [
             "/usr/local/bin/bridgefu-vapi-sip-smoke",
+            "--sip-port",
+            str(s.get("caller_sip_port", 5076)),
             "--sip-uri",
             st["test"]["sip_uri"],
             "--prompt-pcm",

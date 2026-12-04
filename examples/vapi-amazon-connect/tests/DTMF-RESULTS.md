@@ -70,17 +70,13 @@ route/send operation. The logs exposed only `operation_error`, so they did not
 establish a library defect or the precise route/TLS error.
 
 Follow-up code review ruled out the initial missing-authority hypothesis for
-the actual retained-dialog path: rvoip preserves the candidate authority there.
-Its existing TLS proxy-flow integration suite passed all seven tests, including
-server-originated BYE delivery on each dialog's original connection. Bridgefu
-0.9.3 did not expose that opt-in policy. The separately reviewable
-[Bridgefu configuration change](../../../docs/sip-proxy-hangup.md) exposes it
-without weakening peer authentication or stale-flow rejection. The fresh live
-0.5.2 baseline also failed BYE delivery while passing IVR recognition and
-WebRTC closure. It attempted a new TLS connection to the proxy IP without a
-DNS server name. An independent certificate-verification probe to that endpoint
-confirmed an IP identity mismatch. The configured Bridgefu comparison is
-pending; these historical failures remain failures.
+the retained-dialog path. The fresh rvoip 0.5.2 baseline also failed BYE delivery.
+The actual transfer used a direct SIPS Contact without Record-Route, and
+Bridgefu did not expose rvoip's existing direct-contact flow option. Enabling
+that explicit option produced a successful BYE response from Vapi and WebRTC
+closure. The synthetic caller still did not observe BYE, so full caller-chain
+teardown remains unqualified. See the [follow-up builds, controls, and limits](HANGUP-RESULTS.md).
+These historical failures remain recorded as failures.
 
 ## Provenance and local checks
 

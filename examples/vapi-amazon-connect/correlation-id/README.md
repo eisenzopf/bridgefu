@@ -2,8 +2,12 @@
 
 Use the [six-step setup](../SETUP.md) to try both recipes in a disposable environment. For your own infrastructure, follow the [service-by-service walkthrough](../EXISTING-ENVIRONMENT.md) and select this directory's `settings.example.json`.
 
-If your provider requires hangup on its incoming TLS connection, configure
-`sip_tls_proxy_endpoints` using the [trusted-proxy guide](../../../docs/sip-proxy-hangup.md).
+For a direct SIPS transfer without Record-Route, explicitly set
+`"sip_allow_tls_contact_on_sips": true` in your private settings to retain the
+incoming TLS connection for hangup. For a record-routing proxy, configure
+`sip_tls_proxy_endpoints` instead. Both options default off; follow the
+[TLS hangup guide](../../../docs/sip-proxy-hangup.md) and check the
+[live qualification](../tests/HANGUP-RESULTS.md).
 This requires the unreleased Bridgefu configuration change described there.
 
 The default four application values are the same as the [header example](../sip-headers/README.md). The transfer Lambda stores them in DynamoDB with an explicit expiry and puts only an opaque token in the configured SIP header. By default that is `X-Correlation-Id`, mapped by Bridgefu to the customer attribute `handoff_id`. Both names and the TTL are configurable.

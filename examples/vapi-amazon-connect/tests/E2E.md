@@ -44,6 +44,12 @@ chmod 700 examples/vapi-amazon-connect/.local/live
 
 Authenticate your AWS profile and supply `VAPI_PRIVATE_KEY` through your usual secret mechanism. Never put the key in a command argument or the settings JSON.
 
+The template permits inbound signaling to the synthetic caller's UDP SIP port
+only from the two configured signaling CIDRs. This lets a remote BYE arrive
+after the caller's original outbound UDP tracking entry expires. The default
+caller port is 5076; `--caller-sip-port` changes both the security-group rule and
+the caller's advertised/listening port. It is separate from Bridgefu's TLS port.
+
 ## 2. Provision the disposable environment
 
 Choose a unique lowercase name of 3–24 characters, such as `bf-example-test`. Replace every all-caps placeholder:

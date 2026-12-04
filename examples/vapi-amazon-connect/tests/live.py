@@ -96,6 +96,7 @@ def provision(a):
         "region": a.region,
         "stacks": [],
         "vapi": [],
+        "caller_sip_port": a.caller_sip_port,
     }
     b = session(s)
     s["account_id"] = b.client("sts").get_caller_identity()["Account"]
@@ -112,6 +113,7 @@ def provision(a):
                 "ConnectInstanceArn": s["sandbox_outputs"]["ConnectInstanceArn"],
                 "SignalingCidr1": a.signaling_cidr[0],
                 "SignalingCidr2": a.signaling_cidr[1],
+                "CallerSipPort": str(a.caller_sip_port),
             }
         name = a.name + "-" + suffix
         s["stacks"].append(name)
@@ -416,6 +418,7 @@ if __name__ == "__main__":
     parser.add_argument("--zone-id")
     parser.add_argument("--zone-name")
     parser.add_argument("--signaling-cidr", action="append", default=[])
+    parser.add_argument("--caller-sip-port", type=int, default=5076)
     parser.add_argument(
         "--sip-security",
         choices=["sips_srtp", "sips_optional_srtp"],
@@ -423,6 +426,8 @@ if __name__ == "__main__":
     )
     parser.add_argument("--mode", choices=[x[0] for x in MODES])
     a = parser.parse_args()
+    if not 1024 <= a.caller_sip_port <= 65535:
+        parser.error("caller SIP port must be between 1024 and 65535")
     a.state = a.state.resolve()
     if a.action == "provision" and (
         not all([a.profile, a.name, a.zone_id, a.zone_name])

@@ -10,7 +10,8 @@ successfully sending digits does not pass this test.
 
 Read the [December 3 results](DTMF-RESULTS.md) before choosing a build: published
 0.9.3 fails the IVR check. The participant-API fix is currently unreleased, and
-Connect-originated SIP BYE remains a separate known failure.
+the [hangup follow-up](HANGUP-RESULTS.md) distinguishes successful gateway BYE
+from the still-unverified caller-chain teardown.
 
 ## 1. Create the disposable environment
 
@@ -23,6 +24,13 @@ To test the fixed implementation, use `--source-ref` with a committed revision
 containing [the participant-API change](../../../docs/connect-dtmf.md), instead
 of `v0.9.3`. Commit local runtime edits before provisioning so that `git archive`
 includes them. The gateway is built from that revision, not uncommitted files.
+
+For the direct-contact hangup candidate, also enable
+`generic_bridge.sip.allow_tls_contact_on_sips: true` in the generated
+`bridgefu.example.yaml`. The `rendered` field in `sip-headers-state.json` tells
+you which directory contains it. Keep `tls_proxy_flow_policies` empty for the
+direct-contact case. The runner preserves these settings. See the
+[TLS routing guide](../../../docs/sip-proxy-hangup.md) for other provider shapes.
 
 Keep the state file. It identifies the resources that the runner may change and
 that cleanup must remove. Use only this disposable environment: the runner
@@ -87,7 +95,7 @@ RFC 4733, the SIP adapter sets the event duration; `--gap-ms` spaces sends.
 The sender waits until the isolated contact enters the IVR collection step.
 It sends the sequence once. There is no retry that could conceal lost digits.
 
-## 4. Read the three independent results
+## 4. Read the independent results
 
 The command prints a redacted JSON report and exits zero only when all required
 assertions pass. Failed cases retain evidence and still attempt hangup and
@@ -100,23 +108,32 @@ restore the test environment.
   its gateway UDP sockets fall from a
   nonzero count to zero, and call/capacity records are released while Bridgefu
   is still running. Stopping the service cannot satisfy these assertions.
-- **SIP hangup:** a source hangup observes its outbound BYE. A Connect hangup
+- **Gateway hangup:** `gateway_hangup_passed` checks WebRTC/resource cleanup and,
+  for a Connect hangup, a successful BYE response from the SIP peer. This proves
+  the gateway's requested teardown boundary, without claiming caller delivery.
+- **Caller-chain SIP hangup:** a source hangup observes its outbound BYE. A Connect hangup
   requires the gateway's BYE client transaction to receive a successful SIP
   response and an inbound BYE at the source through Vapi. An initial send attempt
   alone does not prove delivery. The runner enables the YAML logging filter
   that Bridgefu actually uses and retains the complete private gateway journal.
 
 For a provider that requires reuse of its incoming TLS connection, see
-[trusted proxy hangup configuration](../../../docs/sip-proxy-hangup.md).
+[direct-contact and proxy hangup configuration](../../../docs/sip-proxy-hangup.md).
 The IVR runner preserves those policies from your rendered recipe config.
 To isolate the setting from a dependency upgrade, keep the same runtime binary
-and run the Connect-hangup case with the policy enabled, then with an empty
-`generic_bridge.sip.tls_proxy_flow_policies` list in that private rendered
-configuration, then restore the original list and repeat. Save each report
+and run the Connect-hangup case with the policy enabled, then with
+`generic_bridge.sip.allow_tls_contact_on_sips: false` in that private rendered
+configuration, then restore `true` and repeat. For a Record-Route deployment,
+toggle `tls_proxy_flow_policies` between the configured list and `[]` instead. Save each report
 before the next call. Only use this disposable environment for the disabled
 control: it may leave the caller waiting until the test cleanup runs.
 The report records the binary hash, rvoip version when supplied by the test
-state, and policy count without exposing the configured identities or IPs.
+state, the direct-contact flag, and proxy-policy count without exposing the configured
+identities or IPs.
+
+`hangup_passed` and the overall `passed` field still require the caller-side
+check. A successful gateway BYE response with no observed caller BYE therefore
+remains a full-case failure; do not reinterpret it as complete caller teardown.
 
 The report also identifies the runtime revision and binary hash and records
 relay selection and firewall counters. Read each assertion independently; an

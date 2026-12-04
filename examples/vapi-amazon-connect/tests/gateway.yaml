@@ -9,6 +9,7 @@ Parameters:
   ConnectInstanceArn: {Type: String}
   SignalingCidr1: {Type: String}
   SignalingCidr2: {Type: String}
+  CallerSipPort: {Type: Number, Default: 5076, MinValue: 1024, MaxValue: 65535}
 Resources:
   Artifacts:
     Type: AWS::S3::Bucket
@@ -47,6 +48,9 @@ Resources:
       SecurityGroupEgress:
         - {IpProtocol: '-1', CidrIp: 0.0.0.0/0, Description: Bootstrap and synthetic caller; Connect media restricted by test host firewall}
       SecurityGroupIngress:
+        # Caller BYE may arrive after the original UDP conntrack entry expires.
+        - {IpProtocol: udp, FromPort: !Ref CallerSipPort, ToPort: !Ref CallerSipPort, CidrIp: !Ref SignalingCidr1}
+        - {IpProtocol: udp, FromPort: !Ref CallerSipPort, ToPort: !Ref CallerSipPort, CidrIp: !Ref SignalingCidr2}
         - {IpProtocol: tcp, FromPort: 5061, ToPort: 5061, CidrIp: !Ref SignalingCidr1}
         - {IpProtocol: tcp, FromPort: 5061, ToPort: 5061, CidrIp: !Ref SignalingCidr2}
         - {IpProtocol: udp, FromPort: 16384, ToPort: 32767, CidrIp: 0.0.0.0/0}

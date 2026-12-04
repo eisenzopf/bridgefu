@@ -174,6 +174,8 @@ def run(a):
         )
         args = [
             "/usr/local/bin/bridgefu-vapi-sip-smoke",
+            "--sip-port",
+            str(state.get("caller_sip_port", 5076)),
             "--sip-uri",
             mode["test"]["sip_uri"],
             "--prompt-pcm",
@@ -324,6 +326,20 @@ def run(a):
         report["gateway_bye_initial_send_failed"] = bye["initial_send_failed"]
         report["gateway_logged_closed_peer"] = (
             "peer connection state changed: closed" in journal.lower()
+        )
+        report["gateway_hangup_passed"] = bool(
+            report["contact_disconnected"]
+            and report["sockets_during_call"] > 0
+            and report["sockets_after_call"] == 0
+            and report["gateway_logged_closed_peer"]
+            and not any(report["gateway_cleanup"].values())
+            and report["service_still_running_during_cleanup_assertion"]
+            and not bye["initial_send_failed"]
+            and (
+                bye["success_response_received"]
+                if a.hangup == "connect"
+                else peer.get("source_sent_bye_to_vapi")
+            )
         )
         report["hangup_passed"] = bool(
             peer.get("sip_call_ended")
