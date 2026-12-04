@@ -1,6 +1,6 @@
 # Send keypad digits to a Connect IVR
 
-This is an **unreleased fix**, not a feature of the published 0.9.3 binary.
+This fix is available in **Bridgefu 0.9.4 and later**, not the 0.9.3 binary.
 The live 0.9.3 test received the full SIP DTMF sequence at Bridgefu, but its
 attempts to forward RTP telephone events to Connect failed and the IVR timed out.
 

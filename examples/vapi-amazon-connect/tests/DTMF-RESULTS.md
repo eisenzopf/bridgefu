@@ -1,5 +1,10 @@
 # Connect IVR and hangup results — December 3, 2026
 
+> Historical pre-release evidence: Bridgefu 0.9.4 ships the implementation changes
+> described here. These call results retain their original source revisions and
+> binary versions; they are not new live calls on the 0.9.4 tag. The separate Vapi
+> caller-BYE issue remains open. See the [0.9.4 release notes](../../../docs/release-0.9.4.md).
+
 **Published Bridgefu 0.9.3 did not deliver the digit sequence to Connect's IVR.**
 The unreleased participant-API fix delivered all 16 digits exactly, including
 leading zeros and repeats. A deliberate one-digit mismatch also reached the IVR

@@ -79,6 +79,9 @@ It does not implement TURN over TCP/TLS. See [Connect TURN](connect-turn.md)
 for configuration and the restricted-egress live results.
 [The 0.9.3 release report](release-0.9.3.md) distinguishes registry-build
 checks from the earlier live run and records their exact source provenance.
+The [0.9.4 release report](release-0.9.4.md) covers the current rvoip 0.5.2
+dependency graph, Connect IVR and gateway BYE fixes, and the still-open Vapi
+original-caller BYE issue (SIP-289).
 
 Before publication, an owner-controlled local WebRTC/RTC candidate passed a
 real 4/4 UDP TURN suite, but that run used a dirty RTC submodule containing a

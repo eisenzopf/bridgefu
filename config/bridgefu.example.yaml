@@ -10,7 +10,7 @@ config_version: 1
 
 aws:
   region: us-west-2
-  # Connect WebRTC keypad events; see docs/connect-dtmf.md (unreleased fix).
+  # Connect WebRTC keypad events; see docs/connect-dtmf.md (Bridgefu 0.9.4+).
   dtmf:
     transport: participant
     request_timeout_secs: 5

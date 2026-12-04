@@ -4,6 +4,14 @@ Bridgefu keeps short correctness checks separate from release evidence. A
 passing smoke run proves only that the harness and the current media graph work
 on the local machine; it does not satisfy a one-hour roadmap item.
 
+## Bridgefu 0.9.4
+
+This release ships the participant-API Connect DTMF fix, the rvoip 0.5.2 runtime
+upgrade, and configurable gateway BYE routing. The separate Vapi original-caller
+BYE issue remains open as SIP-289. See the [0.9.4 release notes](release-0.9.4.md)
+for exact-version CI, pre-release live-call provenance, reproduction steps,
+and the distinction between gateway teardown and complete caller teardown.
+
 ## Bridgefu 0.9.3
 
 This release uses exact crates.io rvoip 0.5.1 packages. See the

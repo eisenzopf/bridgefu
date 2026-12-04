@@ -1,5 +1,10 @@
 # Connect hangup investigation — December 3, 2026
 
+> Historical pre-release evidence: Bridgefu 0.9.4 ships the implementation changes
+> described here. These call results retain their original source revisions and
+> binary versions; they are not new live calls on the 0.9.4 tag. The separate Vapi
+> caller-BYE issue remains open. See the [0.9.4 release notes](../../../docs/release-0.9.4.md).
+
 ## Current outcome
 
 **The gateway defect is fixed in the unreleased candidate; complete

@@ -440,14 +440,19 @@ restricted media-socket egress and `ice_servers: []`. See the
 [0.9.3 release report](release-0.9.3.md) for the tested commits, registry-build
 checks, setup steps, and evidence limits.
 
+The [0.9.4 release report](release-0.9.4.md) adds the Connect IVR DTMF and
+gateway BYE fixes, with their pre-release live-call evidence and exact-version
+CI. Vapi original-caller BYE propagation remains open as SIP-289; successful
+gateway teardown does not establish complete caller teardown.
+
 ### Remaining broader qualification
 
 - a current, externally credentialed stock Vapi browser `webCall` to SIP
   transfer, including preservation of the required headers;
-- a fresh live Amazon Connect run of the 0.9.3 registry build, beyond the
-  earlier source implementation test recorded above;
+- a fresh live Amazon Connect run of the exact 0.9.4 tag, beyond the
+  pre-release source implementation tests recorded above;
 - a clean rerun of the exact-Chromium handoff matrix against the published,
-  locked rvoip 0.5.1 WebRTC/RTC packages;
+  locked rvoip 0.5.2 WebRTC/RTC packages;
 - public-NAT and whole-host restricted-egress qualification beyond the
   Connect media-socket firewall test;
 - built-SDK split gateway/worker Amazon execution;
