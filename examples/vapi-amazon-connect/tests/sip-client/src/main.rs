@@ -4,6 +4,8 @@
 //! to originate a call. A separate controller creates the temporary Vapi SIP
 //! phone-number resource and passes its public URI here.
 
+mod ivr;
+
 use anyhow::{bail, Context};
 use clap::Parser;
 use rvoip_sip::api::headers::SipRequestOptions;
@@ -68,6 +70,9 @@ struct Args {
     /// without sending speech or invoking an assistant tool.
     #[arg(long)]
     authentication_probe: bool,
+    /// Private settings for a full-sequence IVR test; recognition is checked by AWS.
+    #[arg(long)]
+    ivr_settings: Option<PathBuf>,
 }
 
 #[derive(Deserialize)]
@@ -84,6 +89,8 @@ struct WireEvidence {
     challenge_received: bool,
     answer_received: bool,
     final_status: Option<u16>,
+    inbound_bye: bool,
+    outbound_bye: bool,
     transport: Option<String>,
 }
 
@@ -447,6 +454,13 @@ fn source_probe_sent_after(stats: &SendStats, established_at_ms: u64) -> bool {
 }
 
 fn observe_wire(trace: &SipTrace, evidence: &mut WireEvidence) {
+    if trace.start_line.starts_with("BYE ") {
+        if trace.direction == SipTraceDirection::Inbound {
+            evidence.inbound_bye = true;
+        } else {
+            evidence.outbound_bye = true;
+        }
+    }
     if trace.direction == SipTraceDirection::Inbound {
         evidence.challenge_received |= trace.start_line.starts_with("SIP/2.0 401 ");
         evidence.answer_received |= trace.start_line.starts_with("SIP/2.0 200 ");
@@ -466,7 +480,7 @@ fn observe_wire(trace: &SipTrace, evidence: &mut WireEvidence) {
     evidence.transport = Some(trace.transport.to_ascii_lowercase());
 }
 
-fn write_observation(path: &Path, value: &Observation) -> anyhow::Result<()> {
+fn write_observation(path: &Path, value: &impl Serialize) -> anyhow::Result<()> {
     let parent = path
         .parent()
         .context("observation requires a parent directory")?;
@@ -517,6 +531,14 @@ fn write_authentication_probe_observation(
 
 async fn run(args: Args) -> anyhow::Result<()> {
     validate_args(&args)?;
+    let ivr_settings = args
+        .ivr_settings
+        .as_deref()
+        .map(ivr::Settings::read)
+        .transpose()?;
+    if ivr_settings.is_some() && args.authentication_probe {
+        bail!("IVR mode requires the speech call mode");
+    }
     let authentication = read_authentication()?;
     let prompt = args.prompt_pcm.as_deref().map(read_prompt).transpose()?;
     let mut config = Config::on(
@@ -723,6 +745,43 @@ async fn run(args: Args) -> anyhow::Result<()> {
 
     let prompt = prompt.context("synthetic prompt is required for the full SIP smoke")?;
 
+    if let Some(settings) = ivr_settings {
+        let probe = ivr::run(
+            &settings,
+            &handle,
+            sender,
+            receiver,
+            prompt,
+            Duration::from_secs(args.timeout_seconds),
+        )
+        .await;
+        let ended = if settings.hangup == "connect" && probe.is_ok() {
+            handle
+                .wait_for_end(Some(Duration::from_secs(20)))
+                .await
+                .map(|_| ())
+        } else {
+            handle
+                .hangup_and_wait(Some(Duration::from_secs(10)))
+                .await
+                .map(|_| ())
+        };
+        let wire = wire.lock().await;
+        let result = serde_json::json!({"schema_version":1, "scenario":"connect-ivr-dtmf",
+            "probe": probe.as_ref().ok(), "probe_completed":probe.is_ok(),
+            "hangup_origin":settings.hangup, "sip_call_ended":ended.is_ok(),
+            "source_received_bye_from_vapi":wire.inbound_bye,
+            "source_sent_bye_to_vapi":wire.outbound_bye,
+            "redacted":true});
+        drop(wire);
+        shutdown.shutdown();
+        let _ = tokio::time::timeout(Duration::from_secs(5), peer_task).await;
+        write_observation(&args.output, &result)?;
+        probe?;
+        ended.context("IVR call did not end cleanly")?;
+        return Ok(());
+    }
+
     let send_stats = Arc::new(Mutex::new(SendStats::default()));
     let send_task = tokio::spawn(send_media(sender, prompt, Arc::clone(&send_stats)));
     let receive_deadline = tokio::time::Instant::now() + Duration::from_secs(args.timeout_seconds);
@@ -919,5 +978,34 @@ mod tests {
         assert!(evidence.challenge_received);
         assert!(evidence.answer_received);
         assert_eq!(evidence.final_status, Some(200));
+        assert!(!evidence.inbound_bye);
+        assert!(!evidence.outbound_bye);
+    }
+
+    #[test]
+    fn hangup_evidence_distinguishes_inbound_and_outbound_bye() {
+        let mut evidence = WireEvidence::default();
+        let mut trace = SipTrace {
+            direction: SipTraceDirection::Inbound,
+            transport: "UDP".to_owned(),
+            local_addr: "127.0.0.1:5076".to_owned(),
+            remote_addr: "127.0.0.1:5060".to_owned(),
+            timestamp_unix_millis: 1,
+            start_line: "BYE <redacted-request-uri> SIP/2.0".to_owned(),
+            sip_call_id: None,
+            session_id: None,
+            raw_message: String::new(),
+            original_len: 1,
+            truncated: false,
+            redacted: true,
+        };
+        observe_wire(&trace, &mut evidence);
+        assert!(evidence.inbound_bye);
+        assert!(!evidence.outbound_bye);
+        trace.direction = SipTraceDirection::Outbound;
+        observe_wire(&trace, &mut evidence);
+        assert!(evidence.outbound_bye);
+        assert_eq!(evidence.invite_count, 0);
+        assert!(!evidence.answer_received);
     }
 }

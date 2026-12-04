@@ -1,0 +1,420 @@
+{
+  "tested_at_utc": "2026-12-03",
+  "scope": "Vapi SIP transfer to Connect IVR; restricted Connect UDP media egress, SIP and HTTPS/WSS control available",
+  "published_0_9_3_ivr_passed": false,
+  "unreleased_candidate_ivr_passed": true,
+  "webrtc_closure_both_origins_passed": true,
+  "connect_originated_sip_bye_passed": false,
+  "cases": [
+    {
+      "schema": "bridgefu.connect-ivr.v1",
+      "tested_at_utc": "2026-12-03T18:37:17.918563+00:00",
+      "mode": "rfc4733",
+      "hangup_origin": "source",
+      "expected_digit_count": 16,
+      "passed": false,
+      "ivr_recognition_passed": false,
+      "hangup_passed": true,
+      "ice_servers_empty": true,
+      "relay_only": true,
+      "runtime_source_revision": "9468bcca81ad857f78b01c3a3ab14840f1d5a290",
+      "firewall_scope": "Connect UDP media sockets; SIP and HTTPS/WSS control remain available",
+      "runtime_version": "bridgefu 0.9.3",
+      "runtime_binary_sha256": "06bfd14d06a48955b61468cd6ac398af8e8cd3b02e88818b05cd0510771f3e41",
+      "sockets_before_call": 0,
+      "sockets_during_call": 1,
+      "ivr": {
+        "flow_finished": true,
+        "stored_input_present": true,
+        "stored_digit_count": 0,
+        "exact_sequence_match": false,
+        "ivr_branch": "mismatch",
+        "negative_control": false,
+        "no_input_control": false,
+        "passed": false
+      },
+      "source_peer": {
+        "hangup_origin": "source",
+        "probe": {
+          "digits_sent": 17,
+          "mode": "rfc4733",
+          "recognition_proven_by_sender": false,
+          "trigger_observed": true
+        },
+        "probe_completed": true,
+        "redacted": true,
+        "scenario": "connect-ivr-dtmf",
+        "schema_version": 1,
+        "sip_call_ended": true,
+        "source_received_bye_from_vapi": false,
+        "source_sent_bye_to_vapi": true
+      },
+      "gateway_cleanup": {
+        "active_calls": 0,
+        "reserved_calls": 0,
+        "unreleased_assignments": 0
+      },
+      "sockets_after_call": 0,
+      "service_still_running_during_cleanup_assertion": true,
+      "contact_disconnected": true,
+      "firewall": {
+        "accepted": 2590,
+        "rejected": 1
+      },
+      "relay_selected": true,
+      "gateway_logged_outbound_bye": false,
+      "gateway_logged_closed_peer": true,
+      "case_cleanup_errors": []
+    },
+    {
+      "schema": "bridgefu.connect-ivr.v1",
+      "tested_at_utc": "2026-12-03T18:45:12.629599+00:00",
+      "mode": "rfc4733",
+      "hangup_origin": "connect",
+      "expected_digit_count": 16,
+      "passed": false,
+      "ivr_recognition_passed": false,
+      "hangup_passed": false,
+      "ice_servers_empty": true,
+      "relay_only": true,
+      "runtime_source_revision": "9468bcca81ad857f78b01c3a3ab14840f1d5a290",
+      "firewall_scope": "Connect UDP media sockets; SIP and HTTPS/WSS control remain available",
+      "runtime_version": "bridgefu 0.9.3",
+      "runtime_binary_sha256": "06bfd14d06a48955b61468cd6ac398af8e8cd3b02e88818b05cd0510771f3e41",
+      "sockets_before_call": 0,
+      "sockets_during_call": 1,
+      "ivr": {
+        "flow_finished": true,
+        "stored_input_present": true,
+        "stored_digit_count": 0,
+        "exact_sequence_match": false,
+        "ivr_branch": "mismatch",
+        "negative_control": false,
+        "no_input_control": false,
+        "passed": false
+      },
+      "source_peer": {
+        "hangup_origin": "connect",
+        "probe": {
+          "digits_sent": 17,
+          "mode": "rfc4733",
+          "recognition_proven_by_sender": false,
+          "trigger_observed": true
+        },
+        "probe_completed": true,
+        "redacted": true,
+        "scenario": "connect-ivr-dtmf",
+        "schema_version": 1,
+        "sip_call_ended": false,
+        "source_received_bye_from_vapi": false,
+        "source_sent_bye_to_vapi": false
+      },
+      "gateway_cleanup": {
+        "active_calls": 0,
+        "reserved_calls": 0,
+        "unreleased_assignments": 0
+      },
+      "sockets_after_call": 0,
+      "service_still_running_during_cleanup_assertion": true,
+      "contact_disconnected": true,
+      "firewall": {
+        "accepted": 2581,
+        "rejected": 0
+      },
+      "relay_selected": true,
+      "gateway_logged_outbound_bye": false,
+      "gateway_logged_closed_peer": true,
+      "case_cleanup_errors": []
+    },
+    {
+      "schema": "bridgefu.connect-ivr.v1",
+      "tested_at_utc": "2026-12-03T18:56:25.216081+00:00",
+      "mode": "rfc4733",
+      "hangup_origin": "source",
+      "expected_digit_count": 16,
+      "passed": true,
+      "ivr_recognition_passed": true,
+      "hangup_passed": true,
+      "ice_servers_empty": true,
+      "relay_only": true,
+      "runtime_source_revision": null,
+      "runtime_build_kind": "unreleased_dtmf_candidate",
+      "runtime_base_revision": "9468bcca81ad857f78b01c3a3ab14840f1d5a290",
+      "runtime_patch_archive_sha256": "971daaf34b3d8fa04c6e6264b87ac19144b574ff8f38ad0d88229f790fb7f070",
+      "dtmf_transport_configured": "participant",
+      "firewall_scope": "Connect UDP media sockets; SIP and HTTPS/WSS control remain available",
+      "runtime_version": "bridgefu 0.9.3",
+      "runtime_binary_sha256": "11ec5dd582d7a315190d441d1550b263bce37a5f332f0ee286a8d754b1320258",
+      "sockets_before_call": 0,
+      "sockets_during_call": 1,
+      "ivr": {
+        "flow_finished": true,
+        "stored_input_present": true,
+        "stored_digit_count": 16,
+        "exact_sequence_match": true,
+        "ivr_branch": "match",
+        "negative_control": false,
+        "no_input_control": false,
+        "passed": true
+      },
+      "source_peer": {
+        "hangup_origin": "source",
+        "probe": {
+          "digits_sent": 17,
+          "mode": "rfc4733",
+          "recognition_proven_by_sender": false,
+          "trigger_observed": true
+        },
+        "probe_completed": true,
+        "redacted": true,
+        "scenario": "connect-ivr-dtmf",
+        "schema_version": 1,
+        "sip_call_ended": true,
+        "source_received_bye_from_vapi": false,
+        "source_sent_bye_to_vapi": true
+      },
+      "gateway_cleanup": {
+        "active_calls": 0,
+        "reserved_calls": 0,
+        "unreleased_assignments": 0
+      },
+      "sockets_after_call": 0,
+      "service_still_running_during_cleanup_assertion": true,
+      "contact_disconnected": true,
+      "firewall": {
+        "accepted": 1096,
+        "rejected": 1
+      },
+      "relay_selected": true,
+      "gateway_logged_outbound_bye": false,
+      "gateway_bye_initial_send_failed": false,
+      "gateway_logged_closed_peer": true,
+      "case_cleanup_errors": []
+    },
+    {
+      "schema": "bridgefu.connect-ivr.v1",
+      "tested_at_utc": "2026-12-03T18:58:59.224277+00:00",
+      "mode": "rfc4733",
+      "hangup_origin": "source",
+      "expected_digit_count": 16,
+      "passed": true,
+      "ivr_recognition_passed": true,
+      "hangup_passed": true,
+      "ice_servers_empty": true,
+      "relay_only": true,
+      "runtime_source_revision": null,
+      "runtime_build_kind": "unreleased_dtmf_candidate",
+      "runtime_base_revision": "9468bcca81ad857f78b01c3a3ab14840f1d5a290",
+      "runtime_patch_archive_sha256": "971daaf34b3d8fa04c6e6264b87ac19144b574ff8f38ad0d88229f790fb7f070",
+      "dtmf_transport_configured": "participant",
+      "firewall_scope": "Connect UDP media sockets; SIP and HTTPS/WSS control remain available",
+      "runtime_version": "bridgefu 0.9.3",
+      "runtime_binary_sha256": "11ec5dd582d7a315190d441d1550b263bce37a5f332f0ee286a8d754b1320258",
+      "sockets_before_call": 0,
+      "sockets_during_call": 1,
+      "ivr": {
+        "flow_finished": true,
+        "stored_input_present": true,
+        "stored_digit_count": 16,
+        "exact_sequence_match": false,
+        "ivr_branch": "mismatch",
+        "negative_control": true,
+        "no_input_control": false,
+        "passed": true
+      },
+      "source_peer": {
+        "hangup_origin": "source",
+        "probe": {
+          "digits_sent": 17,
+          "mode": "rfc4733",
+          "recognition_proven_by_sender": false,
+          "trigger_observed": true
+        },
+        "probe_completed": true,
+        "redacted": true,
+        "scenario": "connect-ivr-dtmf",
+        "schema_version": 1,
+        "sip_call_ended": true,
+        "source_received_bye_from_vapi": false,
+        "source_sent_bye_to_vapi": true
+      },
+      "gateway_cleanup": {
+        "active_calls": 0,
+        "reserved_calls": 0,
+        "unreleased_assignments": 0
+      },
+      "sockets_after_call": 0,
+      "service_still_running_during_cleanup_assertion": true,
+      "contact_disconnected": true,
+      "firewall": {
+        "accepted": 1141,
+        "rejected": 0
+      },
+      "relay_selected": true,
+      "gateway_logged_outbound_bye": false,
+      "gateway_bye_initial_send_failed": false,
+      "gateway_logged_closed_peer": true,
+      "case_cleanup_errors": []
+    },
+    {
+      "schema": "bridgefu.connect-ivr.v1",
+      "tested_at_utc": "2026-12-03T19:00:46.281024+00:00",
+      "mode": "rfc4733",
+      "hangup_origin": "connect",
+      "expected_digit_count": 16,
+      "passed": false,
+      "ivr_recognition_passed": true,
+      "hangup_passed": false,
+      "ice_servers_empty": true,
+      "relay_only": true,
+      "runtime_source_revision": null,
+      "runtime_build_kind": "unreleased_dtmf_candidate",
+      "runtime_base_revision": "9468bcca81ad857f78b01c3a3ab14840f1d5a290",
+      "runtime_patch_archive_sha256": "971daaf34b3d8fa04c6e6264b87ac19144b574ff8f38ad0d88229f790fb7f070",
+      "dtmf_transport_configured": "participant",
+      "firewall_scope": "Connect UDP media sockets; SIP and HTTPS/WSS control remain available",
+      "runtime_version": "bridgefu 0.9.3",
+      "runtime_binary_sha256": "11ec5dd582d7a315190d441d1550b263bce37a5f332f0ee286a8d754b1320258",
+      "sockets_before_call": 0,
+      "sockets_during_call": 1,
+      "ivr": {
+        "flow_finished": true,
+        "stored_input_present": true,
+        "stored_digit_count": 16,
+        "exact_sequence_match": true,
+        "ivr_branch": "match",
+        "negative_control": false,
+        "no_input_control": false,
+        "passed": true
+      },
+      "source_peer": {
+        "hangup_origin": "connect",
+        "probe": {
+          "digits_sent": 17,
+          "mode": "rfc4733",
+          "recognition_proven_by_sender": false,
+          "trigger_observed": true
+        },
+        "probe_completed": true,
+        "redacted": true,
+        "scenario": "connect-ivr-dtmf",
+        "schema_version": 1,
+        "sip_call_ended": false,
+        "source_received_bye_from_vapi": false,
+        "source_sent_bye_to_vapi": false
+      },
+      "gateway_cleanup": {
+        "active_calls": 0,
+        "reserved_calls": 0,
+        "unreleased_assignments": 0
+      },
+      "sockets_after_call": 0,
+      "service_still_running_during_cleanup_assertion": true,
+      "contact_disconnected": true,
+      "firewall": {
+        "accepted": 1051,
+        "rejected": 0
+      },
+      "relay_selected": true,
+      "gateway_logged_outbound_bye": false,
+      "gateway_bye_initial_send_failed": true,
+      "gateway_logged_closed_peer": true,
+      "case_cleanup_errors": []
+    }
+  ],
+  "cleanup": {
+    "status": "completed_and_independently_verified",
+    "audit": {
+      "stacks_deleted": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "AWS::Connect::Instance_gone": [
+        true
+      ],
+      "AWS::S3::Bucket_gone": [
+        true
+      ],
+      "AWS::IAM::Role_gone": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "AWS::IAM::InstanceProfile_gone": [
+        true
+      ],
+      "AWS::Lambda::Function_gone": [
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "AWS::DynamoDB::Table_gone": [
+        true
+      ],
+      "AWS::ApiGatewayV2::Api_gone": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "secrets_deleted": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "log_groups_deleted": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "gateway_terminated": [
+        true
+      ],
+      "volumes_deleted": [
+        true
+      ],
+      "public_address_released": true,
+      "test_dns_records_deleted": true,
+      "vapi_assistants_deleted": [
+        true,
+        true
+      ],
+      "vapi_sip_entries_deleted": [
+        true,
+        true
+      ],
+      "vapi_call_content_cleared": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "passed": true,
+      "counts": {
+        "stacks": 6,
+        "vapi_calls": 7,
+        "vapi_assistants": 2,
+        "connect_instances": 1
+      }
+    },
+    "local_test_servers_remaining": false,
+    "call_metadata_note": "Vapi historical operational metadata may remain; recording, transcript, messages, and analysis content were verified cleared."
+  }
+}

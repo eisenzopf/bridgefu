@@ -10,6 +10,7 @@
 extern crate self as bridgefu;
 
 pub mod amazon_cleanup;
+pub mod amazon_dtmf;
 pub mod api_principal;
 pub mod broadcast;
 pub mod call_engine;

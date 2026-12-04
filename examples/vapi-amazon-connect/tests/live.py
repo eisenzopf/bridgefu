@@ -107,7 +107,7 @@ def provision(a):
         if params is None:
             s["gateway_hostname"] = a.name + "." + a.zone_name.rstrip(".")
             params = {
-                "HostedZoneId": a.zone_id,
+                "HostedZoneId": a.zone_id.removeprefix("/hostedzone/"),
                 "SipHostname": s["gateway_hostname"],
                 "ConnectInstanceArn": s["sandbox_outputs"]["ConnectInstanceArn"],
                 "SignalingCidr1": a.signaling_cidr[0],
@@ -133,16 +133,37 @@ def provision(a):
         .decode()
         .splitlines()
     )
-    with tarfile.open(p / "source.tar.gz", "w:gz") as archive:
-        for name in sorted(set(tracked + examples)):
-            f = REPO / name
-            if (
-                name
-                and f.is_file()
-                and ".local" not in f.parts
-                and not name.endswith("settings.local.json")
-            ):
-                archive.add(f, arcname=name)
+    if a.source_ref:
+        revision = subprocess.check_output(
+            ["git", "rev-parse", "--verify", a.source_ref + "^{commit}"],
+            cwd=REPO,
+            text=True,
+        ).strip()
+        subprocess.run(
+            [
+                "git",
+                "archive",
+                "--format=tar.gz",
+                "--output",
+                str(p / "source.tar.gz"),
+                revision,
+            ],
+            cwd=REPO,
+            check=True,
+        )
+        s["runtime_source_revision"] = revision
+        save(a.state, s)
+    else:
+        with tarfile.open(p / "source.tar.gz", "w:gz") as archive:
+            for name in sorted(set(tracked + examples)):
+                f = REPO / name
+                if (
+                    name
+                    and f.is_file()
+                    and ".local" not in f.parts
+                    and not name.endswith("settings.local.json")
+                ):
+                    archive.add(f, arcname=name)
     upload(s, p / "source.tar.gz", "source.tar.gz")
     print(
         "Sandbox provisioned. The gateway builds this checkout in the background.",
@@ -210,9 +231,11 @@ def prepare(a):
             b"".join(
                 struct.pack(
                     "<h",
-                    int(10000 * math.sin(2 * math.pi * 880 * i / 48000))
-                    if i % 480000 < 240000
-                    else 0,
+                    (
+                        int(10000 * math.sin(2 * math.pi * 880 * i / 48000))
+                        if i % 480000 < 240000
+                        else 0
+                    ),
                 )
                 for i in range(48000 * 120)
             )
@@ -384,6 +407,10 @@ if __name__ == "__main__":
     parser.add_argument("action", choices=["provision", "prepare", "run", "cleanup"])
     parser.add_argument("--state", type=Path, required=True)
     parser.add_argument("--profile")
+    parser.add_argument(
+        "--source-ref",
+        help="Build an exact Git commit/tag; test fixtures still use this checkout",
+    )
     parser.add_argument("--region", default="us-west-2")
     parser.add_argument("--name")
     parser.add_argument("--zone-id")

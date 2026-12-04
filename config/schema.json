@@ -674,6 +674,18 @@
         "region": { "type": "string", "minLength": 1 },
         "instance_id": { "type": "string" },
         "contact_flow_id": { "type": "string" },
+        "dtmf": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Connect WebRTC keypad delivery, independent of audio and TURN.",
+          "properties": {
+            "transport": { "enum": ["participant", "rfc4733"], "default": "participant" },
+            "participant_endpoint": { "type": ["string", "null"], "pattern": "^https://[^/?#@]+/?$" },
+            "request_timeout_secs": { "type": "integer", "minimum": 1, "maximum": 60 },
+            "send_timeout_secs": { "type": "integer", "minimum": 1, "maximum": 120 },
+            "inter_digit_ms": { "type": "integer", "minimum": 0, "maximum": 2000 }
+          }
+        },
         "turn": {
           "type": "object",
           "additionalProperties": false,

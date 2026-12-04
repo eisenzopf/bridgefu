@@ -597,9 +597,12 @@ async fn run_all_in_one(
 
     // Build the gateway from config (resolves AWS creds + any `auto` IPs).
     let server_cfg = cfg.build_server_config().await?;
-    let server = ConnectScreenPopServer::build(server_cfg)
-        .await
-        .map_err(|e| anyhow::anyhow!("building gateway: {e}"))?;
+    let server = ConnectScreenPopServer::build_with_media_connector(
+        server_cfg,
+        cfg.amazon_media_connector()?,
+    )
+    .await
+    .map_err(|e| anyhow::anyhow!("building gateway: {e}"))?;
     // Subscribe before `serve()` can emit the first INVITE lifecycle event.
     // The broadcast channel intentionally has no replay buffer for late
     // subscribers.

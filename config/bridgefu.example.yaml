@@ -10,6 +10,12 @@ config_version: 1
 
 aws:
   region: us-west-2
+  # Connect WebRTC keypad events; see docs/connect-dtmf.md (unreleased fix).
+  dtmf:
+    transport: participant
+    request_timeout_secs: 5
+    send_timeout_secs: 30
+    inter_digit_ms: 250
   # Legacy single-tenant schema (still accepted when `tenants:` is absent):
   # instance_id / contact_flow_id here become one catch-all tenant named
   # "default" that answers every user part.

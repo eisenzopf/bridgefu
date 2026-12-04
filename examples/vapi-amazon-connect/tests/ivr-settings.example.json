@@ -1,0 +1,7 @@
+{
+  "digits": "0012345678909988",
+  "terminator": "#",
+  "stage_attribute": "test_dtmf_stage",
+  "digits_attribute": "test_dtmf_received",
+  "result_attribute": "test_dtmf_result"
+}
